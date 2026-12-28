@@ -158,7 +158,7 @@ public final class ReportUsersAndGroupsFiles {
         final Set<String> folders = new LinkedHashSet<>();
         for (String workspace : WORKSPACES) {
             try {
-                folders.addAll(foldersWithReport(workspace));
+                addFoldersWithReport(workspace, folders, failures);
             } catch (RepositoryException | RuntimeException e) {
                 failures.add(e);
             }
@@ -181,18 +181,22 @@ public final class ReportUsersAndGroupsFiles {
         return closed;
     }
 
-    private static List<String> foldersWithReport(String workspace) throws RepositoryException {
-        return JCRTemplate.getInstance().doExecuteWithSystemSessionAsUser(null, workspace, null, session -> {
+    /** Adds the folders of a workspace that contain a report. A folder that cannot be read goes to the failures. */
+    private static void addFoldersWithReport(String workspace, Set<String> folders, List<Exception> failures) throws RepositoryException {
+        JCRTemplate.getInstance().doExecuteWithSystemSessionAsUser(null, workspace, null, session -> {
             final NodeIterator nodes = query(session, String.format(
                     "SELECT * FROM [nt:folder] AS f WHERE NAME(f) = '%s' AND ISDESCENDANTNODE(f, '/sites')", FOLDER_NAME));
-            final List<String> folders = new ArrayList<>();
             while (nodes.hasNext()) {
                 final JCRNodeWrapper folder = (JCRNodeWrapper) nodes.nextNode();
-                if (withContent(folder).stream().anyMatch(node -> hasReportName(node.getName()))) {
-                    folders.add(folder.getPath());
+                try {
+                    if (withContent(folder).stream().anyMatch(node -> hasReportName(node.getName()))) {
+                        folders.add(folder.getPath());
+                    }
+                } catch (RepositoryException | RuntimeException e) {
+                    failures.add(e);
                 }
             }
-            return folders;
+            return null;
         });
     }
 

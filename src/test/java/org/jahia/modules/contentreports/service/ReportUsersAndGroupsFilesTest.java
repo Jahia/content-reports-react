@@ -180,6 +180,21 @@ class ReportUsersAndGroupsFilesTest {
         verify(liveSession).save();
     }
 
+    @Test
+    void updatesTheOtherFoldersWhenOneCannotBeRead() throws RepositoryException {
+        final JCRNodeWrapper unreadable = folder();
+        when(unreadable.getNodes()).thenThrow(new RepositoryException("test"));
+        final JCRNodeWrapper folder = reportFolder(session, FOLDER_A, REPORT_NAME);
+        when(liveSession.getNode(FOLDER_A)).thenThrow(new PathNotFoundException("test"));
+        found(session, folder, unreadable);
+        found(liveSession);
+
+        final RepositoryException failure = assertThrows(RepositoryException.class, ReportUsersAndGroupsFiles::closeAll);
+        assertEquals(1, failure.getSuppressed().length);
+        verify(folder).setAclInheritanceBreak(true);
+        verify(session).save();
+    }
+
     /** The published copy keeps its name when the file has a new one. */
     @Test
     void updatesTheTwoWorkspacesWhenOneHasTheReport() throws RepositoryException {

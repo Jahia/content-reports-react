@@ -65,7 +65,7 @@ class CsvTest {
     @Test
     void keepsAFileThatHasItsMarks() {
         final String file = Csv.row(Arrays.asList("=1", "x;=2", "a,b", "\t=3", "jean-luc", "a@example.com", null))
-                + Csv.row(Arrays.asList("a\"b", " alice", "[users, editors]"));
+                + Csv.row(Arrays.asList("a\"b", " alice", "[editors, -archive]", "Paris, +33 1 23", "a\", =b"));
 
         assertEquals(file, Csv.markCells(file));
     }
