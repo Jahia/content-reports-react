@@ -67,7 +67,7 @@ The Content Report React module offers a modern, user-friendly interface for gen
 - **Report Users & Groups**: Generate a CSV report of all Jahia users across all sites, including group memberships; reports are stored in JCR and can be downloaded from the page
 - Requires the server permission `adminUsers` (server administrators). The page lists, downloads and deletes the reports with this permission
 - A nightly job can also generate the report. It is off by default: set `jahia.contentReports.usersGroups.job.disabled=false` in `jahia.properties` and restart Jahia to use it. It writes to `jahia.contentReports.usersGroups.job.csvRootPath` (default `/sites/systemsite/files`)
-- The reports are in a folder `report-users-and-groups` that has its own rights
+- The reports are in a folder `report-users-and-groups` that has its own rights: only server administrators read it directly. The module sets these rights at each report and at each start, and removes the access entries added to this folder. Use this folder name for the reports only
 
 ### ⚙️ System Reports
 - **Locked Content**: All content currently locked by users, showing creator, lock holder, and location

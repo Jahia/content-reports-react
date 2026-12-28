@@ -10,6 +10,8 @@ This file starts at the change below. For releases before it, see the
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-28
+
 ### Changed
 
 - **The nightly job of the users and groups report is off by default.** To use it, set
@@ -17,6 +19,12 @@ This file starts at the change below. For releases before it, see the
   Existing reports are kept.
 - Reports of users and groups are downloaded from the page of the report, with the permission of the
   page. Scripts can read a report with the GraphQL field `admin.contentReportsUsersGroups.fileContent`.
+- The folder `report-users-and-groups` is for the reports only. Its rights are set at each report and at
+  each start of the module, for the folder and its content: server administrators read it directly, and
+  the page gives the reports to the users who have its permission. Access entries added to this folder
+  are removed.
+- The page of the users and groups report lists, opens and deletes the files that the report writes.
+  Other files in the folder stay as they are.
 - The CSV file of the users and groups report opens the same way in all spreadsheet languages. Values
   that start with `=`, `+`, `-` or `@` are written as text, with an apostrophe before them.
 
@@ -135,7 +143,8 @@ This file starts at the change below. For releases before it, see the
 
 ## [1.1.0] - 2026-04-29
 
-[Unreleased]: https://github.com/Jahia/contentReportReact/compare/content-reports-react-2.2.0...HEAD
+[Unreleased]: https://github.com/Jahia/content-reports-react/compare/2_2_1...HEAD
+[2.2.1]: https://github.com/Jahia/content-reports-react/compare/content-reports-react-2.2.0...2_2_1
 [2.2.0]: https://github.com/Jahia/contentReportReact/compare/content-reports-react-2.1.0...content-reports-react-2.2.0
 [2.1.0]: https://github.com/Jahia/contentReportReact/compare/content-reports-react-2.0.2...content-reports-react-2.1.0
 [2.0.2]: https://github.com/Jahia/contentReportReact/compare/content-reports-react-2.0.1...content-reports-react-2.0.2
