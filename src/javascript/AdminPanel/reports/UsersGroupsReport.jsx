@@ -83,7 +83,6 @@ const UsersGroupsReport = ({graphqlEndpoint}) => {
 
     const loadStatus = useCallback(async () => {
         setLoadingReports(true);
-        setError(null);
         try {
             const data = await executeQuery(USERS_GROUPS_STATUS_QUERY, {csvRootPath});
             setGenerating(data?.admin?.contentReportsUsersGroups?.isGenerating === true);
@@ -100,6 +99,7 @@ const UsersGroupsReport = ({graphqlEndpoint}) => {
     }, [loadProperties]);
 
     useEffect(() => {
+        setError(null);
         loadStatus();
     }, [loadStatus]);
 
@@ -156,7 +156,11 @@ const UsersGroupsReport = ({graphqlEndpoint}) => {
     const handleDelete = async path => {
         setError(null);
         try {
-            await executeQuery(USERS_GROUPS_DELETE_MUTATION, {path});
+            const data = await executeQuery(USERS_GROUPS_DELETE_MUTATION, {path});
+            if (data?.admin?.contentReportsUsersGroups?.deleteReport !== true) {
+                setError(new Error(t('usersGroups.deleteError')));
+            }
+
             await loadStatus();
         } catch (err) {
             setError(err);

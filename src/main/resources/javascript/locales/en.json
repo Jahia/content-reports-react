@@ -362,6 +362,7 @@
       "delete": "Delete",
       "download": "Download {{name}}",
       "downloadError": "The report cannot be downloaded: it no longer exists.",
+      "deleteError": "The report cannot be deleted: it no longer exists.",
       "picker": {
         "title": "Select a folder",
         "close": "Close",

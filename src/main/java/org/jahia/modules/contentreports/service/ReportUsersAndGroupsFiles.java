@@ -16,6 +16,8 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +33,7 @@ public final class ReportUsersAndGroupsFiles {
     private static final String SITES_PATH = "/sites/";
     private static final String FILE_EXTENSION = ".csv";
     private static final String TYPE_FILE = "jnt:file";
+    private static final List<String> WORKSPACES = Collections.unmodifiableList(Arrays.asList("default", "live"));
 
     private ReportUsersAndGroupsFiles() {
     }
@@ -77,7 +80,9 @@ public final class ReportUsersAndGroupsFiles {
                         "SELECT * FROM [jnt:file] AS f WHERE ISDESCENDANTNODE(f, '%s')", JCRContentUtils.sqlEncode(folderPath)));
                 while (nodes.hasNext()) {
                     final JCRNodeWrapper node = (JCRNodeWrapper) nodes.nextNode();
-                    files.add(new ReportFile(node.getPath(), node.getProperty("jcr:created").getDate().toInstant()));
+                    if (isReportFile(node.getPath())) {
+                        files.add(new ReportFile(node.getPath(), node.getProperty("jcr:created").getDate().toInstant()));
+                    }
                 }
             }
             files.sort(Comparator.comparing(ReportFile::getCreated).reversed());
@@ -99,13 +104,23 @@ public final class ReportUsersAndGroupsFiles {
     }
 
     /**
+     * Deletes the file, and its published copy when there is one.
+     *
      * @return false when the path is not a file of this report
      */
     public static boolean delete(String path) throws RepositoryException {
         if (!isReportFile(path)) {
             return false;
         }
-        return JCRTemplate.getInstance().doExecuteWithSystemSession(session -> {
+        boolean isDeleted = false;
+        for (String workspace : WORKSPACES) {
+            isDeleted |= deleteIn(workspace, path);
+        }
+        return isDeleted;
+    }
+
+    private static boolean deleteIn(String workspace, String path) throws RepositoryException {
+        return JCRTemplate.getInstance().doExecuteWithSystemSession(null, workspace, session -> {
             final Optional<JCRNodeWrapper> file = find(session, path);
             if (!file.isPresent()) {
                 return false;
@@ -117,21 +132,41 @@ public final class ReportUsersAndGroupsFiles {
     }
 
     /**
-     * Gives the report folders of all the sites their own rights.
+     * Gives the report folders of all the sites their own rights, in the two workspaces.
      *
      * @return the number of folders that changed
+     * @throws RepositoryException when a folder cannot be changed. The other folders are changed
      */
     static int closeAll() throws RepositoryException {
-        return JCRTemplate.getInstance().doExecuteWithSystemSession(session -> {
-            final NodeIterator folders = query(session, String.format(
-                    "SELECT * FROM [jnt:folder] AS f WHERE f.[j:nodename] = '%s' AND ISDESCENDANTNODE(f, '/sites')", FOLDER_NAME));
-            int closed = 0;
-            while (folders.hasNext()) {
-                closed += close((JCRNodeWrapper) folders.nextNode()) ? 1 : 0;
+        int closed = 0;
+        final List<RepositoryException> failures = new ArrayList<>();
+        for (String workspace : WORKSPACES) {
+            closed += JCRTemplate.getInstance().doExecuteWithSystemSession(null, workspace, session -> closeAllIn(session, failures));
+        }
+        if (!failures.isEmpty()) {
+            final RepositoryException failure = new RepositoryException("Unable to set the rights of " + failures.size() + " report folders");
+            failures.forEach(failure::addSuppressed);
+            throw failure;
+        }
+        return closed;
+    }
+
+    private static int closeAllIn(JCRSessionWrapper session, List<RepositoryException> failures) throws RepositoryException {
+        final NodeIterator nodes = query(session, String.format(
+                "SELECT * FROM [jnt:folder] AS f WHERE f.[j:nodename] = '%s' AND ISDESCENDANTNODE(f, '/sites')", FOLDER_NAME));
+        int closed = 0;
+        while (nodes.hasNext()) {
+            try {
+                if (close((JCRNodeWrapper) nodes.nextNode())) {
+                    session.save();
+                    closed++;
+                }
+            } catch (RepositoryException e) {
+                failures.add(e);
+                session.refresh(false);
             }
-            session.save();
-            return closed;
-        });
+        }
+        return closed;
     }
 
     /**
@@ -154,7 +189,7 @@ public final class ReportUsersAndGroupsFiles {
             return Optional.empty();
         }
         final JCRNodeWrapper node = session.getNode(path);
-        return node.isNodeType(TYPE_FILE) ? Optional.of(node) : Optional.empty();
+        return node.isNodeType(TYPE_FILE) && isReportFile(node.getCanonicalPath()) ? Optional.of(node) : Optional.empty();
     }
 
     private static String textOf(JCRNodeWrapper file) throws RepositoryException {

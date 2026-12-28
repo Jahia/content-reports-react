@@ -24,6 +24,8 @@ This file starts at the change below. For releases before it, see the
 
 - The page, the GraphQL mutation, the Karaf command and the nightly job give an error when a users and
   groups report cannot be generated. The command also gives one when another report is being generated.
+- The page of the users and groups report lists the CSV files of the report, and gives an error when a
+  file cannot be deleted. Deleting a report also deletes its published copy.
 
 ## [2.2.0] - 2026-11-06
 

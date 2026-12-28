@@ -361,6 +361,7 @@
       "delete": "Löschen",
       "download": "{{name}} herunterladen",
       "downloadError": "Der Bericht kann nicht heruntergeladen werden: Er existiert nicht mehr.",
+      "deleteError": "Der Bericht kann nicht gelöscht werden: Er existiert nicht mehr.",
       "picker": {
         "title": "Ordner auswählen",
         "close": "Schließen",

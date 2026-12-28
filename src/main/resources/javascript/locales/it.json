@@ -361,6 +361,7 @@
       "delete": "Elimina",
       "download": "Scarica {{name}}",
       "downloadError": "Impossibile scaricare il report: non esiste più.",
+      "deleteError": "Impossibile eliminare il report: non esiste più.",
       "picker": {
         "title": "Seleziona una cartella",
         "close": "Chiudi",
