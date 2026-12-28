@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -174,7 +175,21 @@ class RoleReviewTest {
         directory.group("/groups/g" + depth, BOB);
         grant("/sites/one", "g:g0", "editor");
 
-        assertEquals(1, holdersOf("editor").size());
+        assertEquals(Collections.singletonList("USER " + BOB + " via /groups/g0"), holdersOf("editor"));
+    }
+
+    /** A group that was deleted and created again: the old reference is broken, the new one is not. */
+    @Test
+    void readsAGroupThatAnotherGroupRefersToWithABrokenReference() throws RepositoryException {
+        directory.group(EDITORS, "/groups/old", "/groups/new");
+        directory.group("/groups/old", "/groups/writers");
+        directory.group("/groups/new", "/groups/between");
+        directory.group("/groups/between", "/groups/writers");
+        directory.group("/groups/writers", BOB);
+        directory.missing.add("/groups/old > /groups/writers");
+        grant("/sites/one", "g:editors", "editor");
+
+        assertEquals(Arrays.asList("MISSING /groups/writers via " + EDITORS, "USER " + BOB + " via " + EDITORS), holdersOf("editor"));
     }
 
     @Test
@@ -486,8 +501,10 @@ class RoleReviewTest {
         public Members getMembersOf(String groupPath) {
             reads.add(groupPath);
             final List<String> members = groups.getOrDefault(groupPath, Collections.emptyList());
-            return new Members(members.stream().filter(path -> !missing.contains(path)).collect(Collectors.toList()),
-                    members.stream().filter(missing::contains).collect(Collectors.toList()),
+            // A reference can be broken in one group only
+            final Predicate<String> isMissing = path -> missing.contains(path) || missing.contains(groupPath + " > " + path);
+            return new Members(members.stream().filter(isMissing.negate()).collect(Collectors.toList()),
+                    members.stream().filter(isMissing).collect(Collectors.toList()),
                     groups.containsKey(groupPath) && !unreadable.contains(groupPath));
         }
 

@@ -259,10 +259,11 @@ public final class RoleReview {
     private Set<Member> readMembers(String groupPath) {
         final Set<Member> members = new LinkedHashSet<>();
         final Set<String> visited = new LinkedHashSet<>();
+        final Set<String> missing = new LinkedHashSet<>();
         final Deque<String> groups = new ArrayDeque<>(Collections.singleton(groupPath));
         // A loop and not a recursion: groups can be nested very deep
         while (!groups.isEmpty()) {
-            collectMembers(groups.remove(), visited, members, groups);
+            collectMembers(groups.remove(), visited, missing, members, groups);
         }
         return members.isEmpty() ? Collections.singleton(new Member(Kind.EMPTY_GROUP, groupPath)) : members;
     }
@@ -270,9 +271,10 @@ public final class RoleReview {
     /**
      * Two groups can contain each other, so this visits a group once.
      *
+     * @param missing the members with a broken reference. Another group can have a good reference to the same path
      * @param groups receives the groups that are members of this group
      */
-    private void collectMembers(String groupPath, Set<String> visited, Set<Member> members, Deque<String> groups) {
+    private void collectMembers(String groupPath, Set<String> visited, Set<String> missing, Set<Member> members, Deque<String> groups) {
         if (!visited.add(groupPath)) {
             return;
         }
@@ -285,7 +287,7 @@ public final class RoleReview {
         if (!found.isComplete()) {
             members.add(new Member(Kind.UNREADABLE_GROUP, groupPath));
         }
-        found.getMissing().stream().filter(visited::add).forEach(path -> members.add(new Member(Kind.MISSING, path)));
+        found.getMissing().stream().filter(missing::add).forEach(path -> members.add(new Member(Kind.MISSING, path)));
         for (String path : found.getPaths()) {
             final Optional<Kind> kind = kindOfPath(path);
             if (kind.isPresent()) {
