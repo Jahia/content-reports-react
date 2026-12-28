@@ -5,26 +5,21 @@ import graphql.annotations.annotationTypes.GraphQLField;
 import graphql.annotations.annotationTypes.GraphQLName;
 import graphql.annotations.annotationTypes.GraphQLNonNull;
 import org.jahia.api.Constants;
+import org.jahia.modules.contentreports.service.ReportUsersAndGroupsFiles;
 import org.jahia.modules.contentreports.service.ReportUsersAndGroupsGenerator;
 import org.jahia.modules.contentreports.service.ReportUsersAndGroupsService;
+import org.jahia.modules.graphql.provider.dxm.BaseGqlClientException;
 import org.jahia.osgi.BundleUtils;
-import org.jahia.services.content.JCRContentUtils;
-import org.jahia.services.content.JCRNodeWrapper;
 import org.jahia.services.content.JCRSessionFactory;
-import org.jahia.services.content.JCRSessionWrapper;
 import org.jahia.services.content.nodetypes.ExtendedNodeType;
 import org.jahia.services.content.nodetypes.ExtendedPropertyDefinition;
 import org.jahia.services.content.nodetypes.NodeTypeRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import javax.jcr.NodeIterator;
 import javax.jcr.RepositoryException;
 import javax.jcr.nodetype.NoSuchNodeTypeException;
-import javax.jcr.query.Query;
-import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -71,38 +66,32 @@ public class GqlContentReportsUsersGroups {
     @GraphQLDescription("Lists generated users and groups report CSV files under the given JCR root path, sorted by creation date descending")
     public List<GqlContentReportsUsersGroupsReportFile> getFiles(
             @GraphQLName("csvRootPath") @GraphQLNonNull final String csvRootPath) {
-        final String folderPath = ReportUsersAndGroupsGenerator.normalizeRootPath(csvRootPath) + "/" + ReportUsersAndGroupsGenerator.REPORT_FOLDER_NAME;
+        final String rootPath = ReportUsersAndGroupsGenerator.normalizeRootPath(csvRootPath);
         try {
-            final JCRSessionWrapper session = JCRSessionFactory.getInstance().getCurrentUserSession();
-            final List<GqlContentReportsUsersGroupsReportFile> files = new ArrayList<>();
-            if (session.nodeExists(folderPath)) {
-                final String queryStmt = String.format(
-                        "SELECT * FROM [jnt:file] AS f WHERE ISDESCENDANTNODE(f, '%s')",
-                        JCRContentUtils.sqlEncode(folderPath));
-                final NodeIterator iterator = session.getWorkspace().getQueryManager()
-                        .createQuery(queryStmt, Query.JCR_SQL2)
-                        .execute()
-                        .getNodes();
-
-                while (iterator.hasNext()) {
-                    final JCRNodeWrapper node = (JCRNodeWrapper) iterator.nextNode();
-                    try {
-                        final String createdAt = DateTimeFormatter.ISO_INSTANT.format(
-                                node.getProperty("jcr:created").getDate().toInstant().atOffset(ZoneOffset.UTC));
-                        files.add(new GqlContentReportsUsersGroupsReportFile(
-                                node.getPath(),
-                                "/files/" + Constants.EDIT_WORKSPACE + node.getPath(),
-                                createdAt));
-                    } catch (RepositoryException e) {
-                        LOGGER.warn("Could not read metadata for users and groups report {}", node.getPath(), e);
-                    }
-                }
-            }
-            files.sort((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()));
-            return files;
+            return ReportUsersAndGroupsFiles.list(rootPath).stream()
+                    .map(file -> new GqlContentReportsUsersGroupsReportFile(
+                            file.getPath(),
+                            "/files/" + Constants.EDIT_WORKSPACE + file.getPath(),
+                            DateTimeFormatter.ISO_INSTANT.format(file.getCreated())))
+                    .collect(Collectors.toList());
         } catch (RepositoryException e) {
-            LOGGER.error("Error listing users and groups reports at {}", folderPath, e);
-            return new ArrayList<>();
+            LOGGER.error("Error listing users and groups reports at {}", rootPath, e);
+            throw new BaseGqlClientException("The reports cannot be listed: see the log of the server", null, Collections.emptyMap());
+        }
+    }
+
+    @GraphQLField
+    @GraphQLName("fileContent")
+    @GraphQLDescription("The CSV text of a generated users and groups report, or null when the path is not such a report")
+    public String getFileContent(@GraphQLName("path") @GraphQLNonNull final String path) {
+        try {
+            final String content = ReportUsersAndGroupsFiles.read(path).orElse(null);
+            LOGGER.info("Users and groups report {} read by {}: {}", path,
+                    JCRSessionFactory.getInstance().getCurrentUser().getUsername(), content == null ? "not a report" : "ok");
+            return content;
+        } catch (RepositoryException e) {
+            LOGGER.error("Error reading the users and groups report {}", path, e);
+            throw new BaseGqlClientException("The report cannot be read: see the log of the server", null, Collections.emptyMap());
         }
     }
 
@@ -129,7 +118,7 @@ public class GqlContentReportsUsersGroups {
 
         @GraphQLField
         @GraphQLName("downloadUrl")
-        @GraphQLDescription("URL to download the report file")
+        @GraphQLDescription("URL of the file in the repository. Only a server administrator can open it: use fileContent")
         public String getDownloadUrl() {
             return downloadUrl;
         }

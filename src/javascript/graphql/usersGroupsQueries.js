@@ -32,9 +32,18 @@ export const USERS_GROUPS_STATUS_QUERY = `
                 isGenerating
                 files(csvRootPath: $csvRootPath) {
                     path
-                    downloadUrl
                     createdAt
                 }
+            }
+        }
+    }
+`;
+
+export const USERS_GROUPS_FILE_CONTENT_QUERY = `
+    query ContentReportsUsersGroupsFileContent($path: String!) {
+        admin {
+            contentReportsUsersGroups {
+                fileContent(path: $path)
             }
         }
     }

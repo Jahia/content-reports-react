@@ -359,6 +359,8 @@
       "colFile": "Archivo",
       "colActions": "Acciones",
       "delete": "Eliminar",
+      "download": "Descargar {{name}}",
+      "downloadError": "No se puede descargar el informe: ya no existe.",
       "picker": {
         "title": "Seleccionar una carpeta",
         "close": "Cerrar",

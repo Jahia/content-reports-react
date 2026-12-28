@@ -5,6 +5,7 @@ import org.apache.karaf.shell.api.action.Argument;
 import org.apache.karaf.shell.api.action.Command;
 import org.apache.karaf.shell.api.action.Option;
 import org.apache.karaf.shell.api.action.lifecycle.Service;
+import org.jahia.modules.contentreports.exception.ContentReportException;
 import org.jahia.osgi.BundleUtils;
 
 import java.util.ArrayList;
@@ -21,12 +22,12 @@ public class ReportUsersAndGroupsCommand implements Action {
     private List<String> userPropertiesToExport = new ArrayList<>();
 
     @Override
-    public Object execute() {
+    public Object execute() throws ContentReportException {
         final ReportUsersAndGroupsService service = BundleUtils.getOsgiService(ReportUsersAndGroupsService.class, null);
-        if (service != null) {
-            service.generate(csvRootPath, userPropertiesToExport);
-        } else {
+        if (service == null) {
             ReportUsersAndGroupsGenerator.generate(csvRootPath, userPropertiesToExport);
+        } else if (!service.generate(csvRootPath, userPropertiesToExport)) {
+            throw new ContentReportException("Another users and groups report is being generated: this one was not started");
         }
 
         return null;

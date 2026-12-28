@@ -3,6 +3,8 @@
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.0.xsd">
     <bean parent="jobSchedulingBean">
+        <!-- Off by default: the file lists every user. ReportUsersAndGroupsBackgroundJob reads the same setting. -->
+        <property name="disabled" value="${jahia.contentReports.usersGroups.job.disabled:true}"/>
         <property name="jobDetail">
             <bean class="org.springframework.scheduling.quartz.JobDetailBean">
                 <property name="name" value="ContentReportsUsersGroupsJob"/>
