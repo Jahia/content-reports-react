@@ -4,10 +4,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.time.Duration;
 import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -53,5 +55,25 @@ class CsvTest {
     @Test
     void joinsTheCellsOfARow() {
         assertEquals("a,,\"b,c\"\n", Csv.row(Arrays.asList("a", null, "b,c")));
+    }
+
+    @Test
+    void marksTheCellsOfAFile() {
+        assertEquals("'=1,\"'=2,b\",a;'+3\n '-4,\"\n'@5\"\n", Csv.markCells("=1,\"=2,b\",a;+3\n -4,\"\n@5\"\n"));
+    }
+
+    @Test
+    void keepsAFileThatHasItsMarks() {
+        final String file = Csv.row(Arrays.asList("=1", "x;=2", "a,b", "\t=3", "jean-luc", "a@example.com", null))
+                + Csv.row(Arrays.asList("a\"b", " alice", "[editors, -archive]", "Paris, +33 1 23", "a\", =b"));
+
+        assertEquals(file, Csv.markCells(file));
+    }
+
+    @Test
+    void readsALongFileOnce() {
+        final String file = "\n".repeat(2_000_000);
+
+        assertEquals(file, assertTimeout(Duration.ofSeconds(5), () -> Csv.markCells(file)));
     }
 }

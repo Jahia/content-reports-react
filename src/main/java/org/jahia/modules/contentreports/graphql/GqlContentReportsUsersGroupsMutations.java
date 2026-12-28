@@ -8,6 +8,7 @@ import org.jahia.modules.contentreports.exception.ContentReportException;
 import org.jahia.modules.contentreports.service.ReportUsersAndGroupsFiles;
 import org.jahia.modules.contentreports.service.ReportUsersAndGroupsGenerator;
 import org.jahia.modules.contentreports.service.ReportUsersAndGroupsService;
+import org.jahia.modules.contentreports.util.LogText;
 import org.jahia.modules.graphql.provider.dxm.BaseGqlClientException;
 import org.jahia.osgi.BundleUtils;
 import org.jahia.services.content.JCRSessionFactory;
@@ -48,12 +49,13 @@ public class GqlContentReportsUsersGroupsMutations {
         if (!session.getNode(rootPath).hasPermission("jcr:addChildNodes")) {
             throw new BaseGqlClientException(PERMISSION_DENIED, null, Collections.emptyMap());
         }
-        LOGGER.info("Users and groups report requested by {} into {}", session.getUser().getUsername(), rootPath);
+        final String loggedPath = LogText.of(rootPath);
+        LOGGER.info("Users and groups report requested by {} into {}", session.getUser().getUsername(), loggedPath);
         final List<String> propertiesToExport = userPropertiesToExport != null ? userPropertiesToExport : DEFAULT_USER_PROPERTIES;
         try {
             return service.generate(rootPath, propertiesToExport);
         } catch (ContentReportException e) {
-            LOGGER.error("The users and groups report into {} failed", rootPath, e);
+            LOGGER.error("The users and groups report into {} failed", loggedPath, e);
             throw new BaseGqlClientException("The report was not generated: see the log of the server", null, Collections.emptyMap());
         }
     }
@@ -63,7 +65,8 @@ public class GqlContentReportsUsersGroupsMutations {
     @GraphQLDescription("Deletes a generated users and groups report file from JCR by its JCR path")
     public Boolean deleteReport(@GraphQLName("path") @GraphQLNonNull final String path) throws RepositoryException {
         final boolean deleted = ReportUsersAndGroupsFiles.delete(path);
-        LOGGER.info("Deletion of the users and groups report {} by {}: {}", path,
+        final String loggedPath = LogText.of(path);
+        LOGGER.info("Deletion of the users and groups report {} by {}: {}", loggedPath,
                 JCRSessionFactory.getInstance().getCurrentUser().getUsername(), deleted ? "ok" : "no such report");
         return deleted;
     }

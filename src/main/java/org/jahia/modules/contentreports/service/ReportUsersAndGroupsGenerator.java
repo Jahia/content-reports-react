@@ -6,6 +6,7 @@ import org.jahia.api.Constants;
 import org.jahia.modules.contentreports.bean.ReportUsersAndGroupsUserInfo;
 import org.jahia.modules.contentreports.exception.ContentReportException;
 import org.jahia.modules.contentreports.util.Csv;
+import org.jahia.modules.contentreports.util.LogText;
 import org.jahia.services.content.JCRContentUtils;
 import org.jahia.services.content.JCRNodeIteratorWrapper;
 import org.jahia.services.content.JCRNodeWrapper;
@@ -97,27 +98,29 @@ public final class ReportUsersAndGroupsGenerator {
     }
 
     public static String normalizeRootPath(String csvRootPath) {
-        String rootPath = StringUtils.defaultIfBlank(csvRootPath, DEFAULT_CSV_ROOT_PATH).trim();
+        String rootPath = StringUtils.defaultIfBlank(csvRootPath, DEFAULT_CSV_ROOT_PATH).trim().replaceAll("/+", "/");
         while (rootPath.length() > 1 && rootPath.endsWith("/")) {
             rootPath = rootPath.substring(0, rootPath.length() - 1);
         }
         // Reject paths outside /sites/ and any path-traversal sequences
         if (!rootPath.startsWith("/sites/") || rootPath.contains("/.")) {
-            LOGGER.warn("Rejecting unsafe csvRootPath '{}', using default", rootPath);
+            final String loggedPath = LogText.of(rootPath);
+            LOGGER.warn("Rejecting unsafe csvRootPath '{}', using default", loggedPath);
             return DEFAULT_CSV_ROOT_PATH;
         }
         return rootPath;
     }
 
-    private static List<String> normalizeProperties(List<String> userPropertiesToExport) {
+    static List<String> normalizeProperties(List<String> userPropertiesToExport) {
         if (userPropertiesToExport == null || userPropertiesToExport.isEmpty()) {
             return Collections.emptyList();
         }
 
         final LinkedHashSet<String> uniqueProperties = new LinkedHashSet<>();
         for (String property : userPropertiesToExport) {
-            if (StringUtils.isNotBlank(property) && !BLOCKED_PROPERTIES.contains(property.trim())) {
-                uniqueProperties.add(property.trim());
+            final String name = StringUtils.trimToEmpty(property);
+            if (!name.isEmpty() && name.equals(LogText.of(name)) && !BLOCKED_PROPERTIES.contains(name)) {
+                uniqueProperties.add(name);
             }
         }
 
@@ -156,12 +159,15 @@ public final class ReportUsersAndGroupsGenerator {
             }
 
             try (InputStream csvInputStream = Files.newInputStream(csvPath)) {
+                final String reportPath = ReportUsersAndGroupsFiles.folderIn(rootPath);
+                ReportUsersAndGroupsFiles.closeIn(ReportUsersAndGroupsFiles.WORKSPACE_LIVE, reportPath);
                 JCRTemplate.getInstance().doExecuteWithSystemSession((JCRSessionWrapper session) -> {
-                    final JCRNodeWrapper reportFolder = mkdirs(session.getRootNode(), rootPath + "/" + ReportUsersAndGroupsFiles.FOLDER_NAME);
+                    final JCRNodeWrapper reportFolder = mkdirs(session.getRootNode(), reportPath);
                     ReportUsersAndGroupsFiles.close(reportFolder);
                     final JCRNodeWrapper folderNode = mkdirs(reportFolder, storageFolder);
                     folderNode.uploadFile(csvFileName, csvInputStream, "text/csv");
                     folderNode.saveSession();
+                    ReportUsersAndGroupsFiles.clearCache(ReportUsersAndGroupsFiles.WORKSPACE_DEFAULT, reportFolder);
                     return null;
                 });
             }

@@ -8,6 +8,7 @@ import org.jahia.api.Constants;
 import org.jahia.modules.contentreports.service.ReportUsersAndGroupsFiles;
 import org.jahia.modules.contentreports.service.ReportUsersAndGroupsGenerator;
 import org.jahia.modules.contentreports.service.ReportUsersAndGroupsService;
+import org.jahia.modules.contentreports.util.LogText;
 import org.jahia.modules.graphql.provider.dxm.BaseGqlClientException;
 import org.jahia.osgi.BundleUtils;
 import org.jahia.services.content.JCRSessionFactory;
@@ -75,7 +76,7 @@ public class GqlContentReportsUsersGroups {
                             DateTimeFormatter.ISO_INSTANT.format(file.getCreated())))
                     .collect(Collectors.toList());
         } catch (RepositoryException e) {
-            LOGGER.error("Error listing users and groups reports at {}", rootPath, e);
+            LOGGER.error("Error listing users and groups reports at {}", LogText.of(rootPath), e);
             throw new BaseGqlClientException("The reports cannot be listed: see the log of the server", null, Collections.emptyMap());
         }
     }
@@ -86,11 +87,12 @@ public class GqlContentReportsUsersGroups {
     public String getFileContent(@GraphQLName("path") @GraphQLNonNull final String path) {
         try {
             final String content = ReportUsersAndGroupsFiles.read(path).orElse(null);
-            LOGGER.info("Users and groups report {} read by {}: {}", path,
+            final String loggedPath = LogText.of(path);
+            LOGGER.info("Users and groups report {} read by {}: {}", loggedPath,
                     JCRSessionFactory.getInstance().getCurrentUser().getUsername(), content == null ? "not a report" : "ok");
             return content;
         } catch (RepositoryException e) {
-            LOGGER.error("Error reading the users and groups report {}", path, e);
+            LOGGER.error("Error reading the users and groups report {}", LogText.of(path), e);
             throw new BaseGqlClientException("The report cannot be read: see the log of the server", null, Collections.emptyMap());
         }
     }
