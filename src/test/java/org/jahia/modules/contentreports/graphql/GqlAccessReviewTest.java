@@ -123,7 +123,7 @@ class GqlAccessReviewTest {
     }
 
     @Test
-    void saysThatAReviewIsNotComplete() {
+    void saysThatAReviewIsNotComplete() throws RepositoryException {
         when(roles.getHoldersOf("editor")).thenReturn(Collections.emptyList());
         when(roles.getUnreadableGroups()).thenReturn(new TreeSet<>(Collections.singleton("/groups/ldap")));
 
@@ -196,12 +196,12 @@ class GqlAccessReviewTest {
     }
 
     @Test
-    void findsUsersByAPartOfThePath() {
+    void findsUsersByAPartOfTheName() {
         final List<Account> found = Arrays.asList(account("/users/aa/malice", Account.Use.USED), account(ALICE, Account.Use.USED),
-                account("/users/bob", Account.Use.USED));
+                account("/users/aa/alice2", Account.Use.USED), account("/users/alice/bob", Account.Use.USED));
         when(accounts.getAccounts()).thenReturn(found);
 
-        assertEquals(Arrays.asList(ALICE, "/users/aa/malice"), review.getUsers(" ALICE "));
+        assertEquals(Arrays.asList(ALICE, "/users/aa/alice2", "/users/aa/malice"), review.getUsers(" ALICE "));
         assertTrue(review.getUsers(" ").isEmpty());
     }
 

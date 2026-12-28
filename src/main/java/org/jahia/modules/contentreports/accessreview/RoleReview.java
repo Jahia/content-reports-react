@@ -5,15 +5,14 @@ import org.jahia.modules.contentreports.accessreview.RoleHolder.Kind;
 import org.jahia.services.usermanager.JahiaGroupManagerService;
 import org.jahia.services.usermanager.JahiaUserManagerService;
 
+import javax.jcr.RepositoryException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SortedSet;
@@ -51,26 +50,17 @@ public final class RoleReview {
     private static final Pattern SITE_USERS_PATH = Pattern.compile("^/sites/[^/]+/groups/" + JahiaGroupManagerService.SITE_USERS_GROUPNAME + "$");
     private static final Pattern HOME_PATH = Pattern.compile("^(?:/sites/[^/]+)?/users/");
 
+    /** The home folder itself: Jahia spreads the users over folders with names of two letters. */
+    private static final Pattern GLOBAL_HOME_PATH = Pattern.compile("^/users/(?:[a-z]{2}/)*([^/]+)$");
+
     private final PrincipalDirectory directory;
-    private final Map<String, List<AccessEntry>> entriesByPrincipal;
-    private final Map<String, List<AccessEntry>> entriesByRole;
+    private final RoleSnapshot snapshot;
     private final AccessEntry fullAdministrator;
-    private final int unreadableEntries;
-    private final Instant when;
-    private final Map<String, Set<Member>> membersByGroup = new HashMap<>();
-    private final Map<List<String>, List<String>> groupPathsByName = new HashMap<>();
     private final SortedSet<String> unreadableGroups = new TreeSet<>();
 
-    /**
-     * @param unreadableEntries the number of entries that are missing in the list
-     * @param when              the time when the entries were read
-     */
-    public RoleReview(Collection<AccessEntry> entries, int unreadableEntries, Instant when, PrincipalDirectory directory) {
-        this.when = when;
+    RoleReview(RoleSnapshot snapshot, PrincipalDirectory directory) {
+        this.snapshot = snapshot;
         this.directory = directory;
-        this.unreadableEntries = unreadableEntries;
-        this.entriesByPrincipal = entries.stream().collect(Collectors.groupingBy(AccessEntry::getPrincipal));
-        this.entriesByRole = entries.stream().collect(Collectors.groupingBy(AccessEntry::getRole));
         this.fullAdministrator = new AccessEntry(ROOT_PATH, GROUP_PREFIX + JahiaGroupManagerService.ADMINISTRATORS_GROUPNAME,
                 true, FULL_ADMINISTRATOR, new LinkedHashSet<>(Arrays.asList("default", "live")));
     }
@@ -79,7 +69,7 @@ public final class RoleReview {
      * @return the time when the entries were read
      */
     public Instant getWhen() {
-        return when;
+        return snapshot.getWhen();
     }
 
     /**
@@ -94,7 +84,7 @@ public final class RoleReview {
      * @return the number of entries that could not be read. The review is not complete when it is not 0
      */
     public int getUnreadableEntries() {
-        return unreadableEntries;
+        return snapshot.getUnreadableEntries();
     }
 
     /**
@@ -108,7 +98,7 @@ public final class RoleReview {
      * @return the names of the roles that an entry gives or refuses, and {@link #FULL_ADMINISTRATOR}
      */
     public SortedSet<String> getRoles() {
-        final SortedSet<String> roles = new TreeSet<>(entriesByRole.keySet());
+        final SortedSet<String> roles = new TreeSet<>(snapshot.getEntriesByRole().keySet());
         roles.add(FULL_ADMINISTRATOR);
         return roles;
     }
@@ -141,28 +131,29 @@ public final class RoleReview {
     /**
      * @return who the entries of the role name, with the members of the groups
      */
-    public List<RoleHolder> getHoldersOf(String role) {
+    public List<RoleHolder> getHoldersOf(String role) throws RepositoryException {
         if (FULL_ADMINISTRATOR.equals(role)) {
             return administrators();
         }
-        return entriesByRole.getOrDefault(role, Collections.emptyList()).stream()
+        return snapshot.getEntriesByRole().getOrDefault(role, Collections.emptyList()).stream()
+                .filter(entry -> !isGlobalOwnHome(entry))
                 .flatMap(entry -> entry.isForUser() ? usersOf(entry) : groupHoldersOf(entry))
                 .collect(Collectors.toList());
     }
 
     /**
-     * @return the paths of the users that an entry names, directly or through a group. The groups of all users
-     * are not expanded, and an entry inside a home folder does not count
+     * @return the paths of the users that an entry names, directly or through a group, with the members that
+     * Jahia does not find. The groups of all users are not expanded, and an entry inside a home folder does not count
      */
-    public SortedSet<String> getUsersWithARole() {
-        final Collection<AccessEntry> onePerPrincipalAndSite = entriesByRole.values().stream().flatMap(List::stream)
+    public SortedSet<String> getUsersWithARole() throws RepositoryException {
+        final Collection<AccessEntry> onePerPrincipalAndSite = snapshot.getEntriesByRole().values().stream().flatMap(List::stream)
                 .filter(entry -> !ROLE_OWNER.equals(entry.getRole()) || !HOME_PATH.matcher(entry.getNodePath()).find())
                 .collect(Collectors.toMap(entry -> Arrays.asList(entry.getPrincipal(), entry.getSiteKey()), entry -> entry, (first, other) -> first))
                 .values();
         return Stream.concat(administrators().stream(),
                         onePerPrincipalAndSite.stream().flatMap(entry -> entry.isForUser() ? usersOf(entry) : groupHoldersOf(entry)))
-                .filter(holder -> holder.getKind() == Kind.USER)
                 .map(RoleHolder::getPath)
+                .filter(path -> path != null && HOME_PATH.matcher(path).find())
                 .collect(Collectors.toCollection(TreeSet::new));
     }
 
@@ -185,12 +176,15 @@ public final class RoleReview {
                 .map(entry -> new RoleGrant(entry, groupPath));
     }
 
-    private List<RoleHolder> administrators() {
+    private List<RoleHolder> administrators() throws RepositoryException {
         final List<RoleHolder> holders = membersOf(fullAdministrator, ADMINISTRATORS_PATH).collect(Collectors.toList());
+        final Set<String> memberPaths = holders.stream().map(RoleHolder::getPath).collect(Collectors.toSet());
         final String rootPath = directory.getRootUserPath();
-        if (holders.stream().noneMatch(holder -> rootPath.equals(holder.getPath()))) {
-            holders.add(new RoleHolder(Kind.USER, rootPath, fullAdministrator, null));
-        }
+        // Jahia compares the name only: a user of a site or of another provider with this name has all the rights too
+        final SortedSet<String> rootUsers = new TreeSet<>(directory.getUsersNamed(Principal.of(rootPath).name));
+        rootUsers.add(rootPath);
+        rootUsers.stream().filter(path -> !memberPaths.contains(path))
+                .forEach(path -> holders.add(new RoleHolder(Kind.USER, path, fullAdministrator, null)));
         return holders;
     }
 
@@ -220,8 +214,9 @@ public final class RoleReview {
     }
 
     private Stream<RoleHolder> membersOf(AccessEntry entry, String groupPath) {
-        return membersByGroup.computeIfAbsent(groupPath, this::readMembers).stream()
-                .map(member -> new RoleHolder(member.kind, member.path, entry, groupPath));
+        final Set<Member> members = snapshot.getMembersByGroup().computeIfAbsent(groupPath, this::readMembers);
+        members.stream().filter(member -> member.kind == Kind.UNREADABLE_GROUP).forEach(member -> unreadableGroups.add(member.path));
+        return members.stream().map(member -> new RoleHolder(member.kind, member.path, entry, groupPath));
     }
 
     private Set<Member> readMembers(String groupPath) {
@@ -235,13 +230,12 @@ public final class RoleReview {
         if (!visited.add(groupPath)) {
             return;
         }
-        final Optional<List<String>> paths = directory.getMembersOf(groupPath);
-        if (!paths.isPresent()) {
-            unreadableGroups.add(groupPath);
+        final PrincipalDirectory.Members found = directory.getMembersOf(groupPath);
+        if (!found.isComplete()) {
             members.add(new Member(Kind.UNREADABLE_GROUP, groupPath));
-            return;
         }
-        for (String path : paths.get()) {
+        found.getMissing().stream().filter(visited::add).forEach(path -> members.add(new Member(Kind.MISSING, path)));
+        for (String path : found.getPaths()) {
             final Optional<Kind> kind = kindOfPath(path);
             if (kind.isPresent()) {
                 members.add(new Member(kind.get(), path));
@@ -254,12 +248,12 @@ public final class RoleReview {
     }
 
     private Stream<AccessEntry> entriesOf(String principal) {
-        return entriesByPrincipal.getOrDefault(principal, Collections.emptyList()).stream();
+        return snapshot.getEntriesByPrincipal().getOrDefault(principal, Collections.emptyList()).stream();
     }
 
     private List<String> groupPathsOf(AccessEntry entry) {
         final String name = entry.getPrincipalName();
-        return groupPathsByName.computeIfAbsent(Arrays.asList(name, entry.getSiteKey()), key ->
+        return snapshot.getGroupPathsByName().computeIfAbsent(Arrays.asList(name, entry.getSiteKey()), key ->
                 present(directory.findGroup(name, entry.getSiteKey()), directory.findGroup(name, null)));
     }
 
@@ -289,6 +283,15 @@ public final class RoleReview {
                 && (entry.getNodePath().equals(userPath) || entry.getNodePath().startsWith(userPath + "/"));
     }
 
+    /**
+     * The same for a global user, without a search for the user: a server with 50,000 users has 50,000 of these
+     * entries. Such a user is the only one with this name that Jahia finds outside the sites.
+     */
+    private static boolean isGlobalOwnHome(AccessEntry entry) {
+        final Matcher matcher = GLOBAL_HOME_PATH.matcher(entry.getNodePath());
+        return ROLE_OWNER.equals(entry.getRole()) && entry.isForUser() && matcher.matches() && matcher.group(1).equals(entry.getPrincipalName());
+    }
+
     private static String siteUsersPath(String siteKey) {
         return "/sites/" + siteKey + "/groups/" + JahiaGroupManagerService.SITE_USERS_GROUPNAME;
     }
@@ -299,7 +302,7 @@ public final class RoleReview {
     }
 
     /** One line for each user, and for each group that has no list of members. */
-    private static final class Member {
+    static final class Member {
         private final Kind kind;
         private final String path;
 

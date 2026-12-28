@@ -73,9 +73,14 @@ class AccountReader {
             final JCRNodeWrapper user = entry.getValue();
             final Instant created = user.hasProperty(CREATED) ? user.getProperty(CREATED).getDate().toInstant() : null;
             accounts.add(new Account(entry.getKey(), created, isLocked(user), !user.getProvider().isDefault(),
-                    lastLogins.get(entry.getKey()), activeTokens.getOrDefault(entry.getKey(), 0)));
+                    loginOf(lastLogins.get(entry.getKey()), created), activeTokens.getOrDefault(entry.getKey(), 0)));
         }
         return new Result(accounts, missing);
+    }
+
+    /** An older login is the login of a deleted account that had the same path. */
+    private static Instant loginOf(Instant lastLogin, Instant created) {
+        return lastLogin == null || created != null && lastLogin.isBefore(created) ? null : lastLogin;
     }
 
     /**

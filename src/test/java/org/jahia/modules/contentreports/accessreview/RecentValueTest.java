@@ -45,6 +45,18 @@ class RecentValueTest {
         assertEquals(2, value.get(reads::incrementAndGet));
     }
 
+    /** A big server can need more than the maximum age for one read. */
+    @Test
+    void keepsAValueThatTookLongToRead() throws RepositoryException {
+        value.get(() -> {
+            now = now.plusSeconds(300);
+            return reads.incrementAndGet();
+        });
+        now = now.plusSeconds(59);
+
+        assertEquals(1, value.get(reads::incrementAndGet));
+    }
+
     @Test
     void readsAgainAfterAClear() throws RepositoryException {
         value.get(reads::incrementAndGet);

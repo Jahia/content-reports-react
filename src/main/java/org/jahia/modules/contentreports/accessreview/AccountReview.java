@@ -19,9 +19,11 @@ public final class AccountReview {
     public static final class Gaps {
         private final int unreadableEntries;
         private final int unreadableTokens;
+        private final int lostLogins;
         private final SortedSet<String> unreadableGroups;
 
-        Gaps(int unreadableEntries, int unreadableTokens, Collection<String> unreadableGroups) {
+        Gaps(int unreadableEntries, int unreadableTokens, Collection<String> unreadableGroups, int lostLogins) {
+            this.lostLogins = lostLogins;
             this.unreadableEntries = unreadableEntries;
             this.unreadableTokens = unreadableTokens;
             this.unreadableGroups = Collections.unmodifiableSortedSet(new TreeSet<>(unreadableGroups));
@@ -35,12 +37,19 @@ public final class AccountReview {
             return unreadableTokens;
         }
 
+        /**
+         * @return the number of logins that this server could not record since the module started
+         */
+        public int getLostLogins() {
+            return lostLogins;
+        }
+
         public SortedSet<String> getUnreadableGroups() {
             return unreadableGroups;
         }
 
         public boolean isEmpty() {
-            return unreadableEntries == 0 && unreadableTokens == 0 && unreadableGroups.isEmpty();
+            return unreadableEntries == 0 && unreadableTokens == 0 && lostLogins == 0 && unreadableGroups.isEmpty();
         }
     }
 

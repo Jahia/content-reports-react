@@ -45,8 +45,9 @@ class AccessReviewCsvTest {
 
         assertEquals("user,use,last login,created,locked,external,active API tokens\n"
                         + "/users/alice,USED,2027-01-01T00:00:00Z,2026-12-31T23:59:00Z,false,false,2\n"
-                        + "/users/bob,UNKNOWN,,,true,true,0\n",
-                AccessReviewCsv.ofAccounts(Arrays.asList(used, external), null, NOW, Duration.ofDays(90)));
+                        + "/users/bob,UNKNOWN,,,true,true,0\n"
+                        + "/users/cc/gone,NOT_FOUND,,,,,\n",
+                AccessReviewCsv.ofAccounts(Arrays.asList(used, external), Collections.singletonList("/users/cc/gone"), null, NOW, Duration.ofDays(90)));
     }
 
     @Test

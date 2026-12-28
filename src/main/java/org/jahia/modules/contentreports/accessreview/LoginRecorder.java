@@ -81,6 +81,7 @@ public class LoginRecorder implements EventHandler {
             return;
         }
         final ThreadPoolExecutor pool = (ThreadPoolExecutor) executor;
+        noteTheStop();
         pool.shutdown();
         try {
             if (!pool.awaitTermination(STOP_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
@@ -94,11 +95,27 @@ public class LoginRecorder implements EventHandler {
         }
     }
 
+    private void noteTheStop() {
+        final Instant now = clock.instant();
+        try {
+            executor.execute(() -> {
+                try {
+                    history.stop(now);
+                } catch (RepositoryException | RuntimeException e) {
+                    LOGGER.warn("Unable to note the end of the recording. The access review can ask for more time to find unused accounts", e);
+                }
+            });
+        } catch (RejectedExecutionException e) {
+            LOGGER.warn("Unable to note the end of the recording: too many logins wait");
+        }
+    }
+
     @Override
     public void handleEvent(Event event) {
         final Object user = event.getProperty(EVENT_USER);
         final String userPath = user instanceof JahiaUser ? ((JahiaUser) user).getLocalPath() : null;
         if (StringUtils.isBlank(userPath)) {
+            history.noteLostLogin();
             LOGGER.warn("A login event names no user: the access review does not count this login");
             return;
         }
@@ -112,6 +129,7 @@ public class LoginRecorder implements EventHandler {
             executor.execute(() -> write(userPath, now, recordedUsers));
         } catch (RejectedExecutionException e) {
             recordedUsers.remove(userPath);
+            history.noteLostLogin();
             LOGGER.warn("Too many logins wait for the repository: the login of {} is not recorded", userPath);
         }
     }
@@ -122,6 +140,7 @@ public class LoginRecorder implements EventHandler {
         } catch (RepositoryException | RuntimeException e) {
             // The next login of the user tries again
             recordedUsers.remove(userPath);
+            history.noteLostLogin();
             LOGGER.error("Unable to record the login of {}", userPath, e);
         }
     }

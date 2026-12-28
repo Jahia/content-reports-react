@@ -65,6 +65,7 @@ class LoginRecorderTest {
     void triesAgainAtTheNextLoginWhenTheWriteFailed() {
         history.failure = new RepositoryException("down");
         assertDoesNotThrow(() -> recorder.handleEvent(loginOf(ALICE)));
+        assertEquals(1, history.lost);
         history.failure = null;
         recorder.handleEvent(loginOf(ALICE));
 
@@ -81,6 +82,7 @@ class LoginRecorderTest {
             task.run();
         });
         assertDoesNotThrow(() -> recorder.handleEvent(loginOf(ALICE)));
+        assertEquals(1, history.lost);
         full[0] = false;
         recorder.handleEvent(loginOf(ALICE));
 
@@ -116,16 +118,34 @@ class LoginRecorderTest {
 
     @Test
     void writesTheWaitingLoginsBeforeItStops() {
-        final FakeHistory slow = new FakeHistory();
+        final FakeHistory slow = new FakeHistory() {
+            @Override
+            public void recordLogin(String userPath, Instant when) throws RepositoryException {
+                try {
+                    Thread.sleep(20);
+                } catch (InterruptedException e) {
+                    throw new RepositoryException(e);
+                }
+                super.recordLogin(userPath, when);
+            }
+        };
         final LoginRecorder real = new LoginRecorder();
         real.setHistory(slow);
-        for (int i = 0; i < 50; i++) {
+        for (int i = 0; i < 20; i++) {
             real.handleEvent(loginOf("/users/u" + i));
         }
 
         real.stop();
 
-        assertEquals(50, slow.records.size());
+        assertEquals(21, slow.records.size());
+        assertTrue(slow.records.get(20).startsWith("stop "));
+    }
+
+    @Test
+    void preparesTheHistoryWhenItStarts() {
+        recorder.start();
+
+        assertEquals(Collections.singletonList("start 2026-12-28T10:00:00Z"), history.records);
     }
 
     private LoginRecorder recorderWith(Executor executor) {
@@ -143,10 +163,26 @@ class LoginRecorderTest {
     private static class FakeHistory implements LoginHistory {
         private final List<String> records = Collections.synchronizedList(new ArrayList<>());
         private RepositoryException failure;
+        private int lost;
+
+        @Override
+        public void noteLostLogin() {
+            lost++;
+        }
+
+        @Override
+        public int getLostLogins() {
+            return lost;
+        }
 
         @Override
         public void start(Instant now) {
-            // Nothing to prepare
+            records.add("start " + now);
+        }
+
+        @Override
+        public void stop(Instant now) {
+            records.add("stop " + now);
         }
 
         @Override

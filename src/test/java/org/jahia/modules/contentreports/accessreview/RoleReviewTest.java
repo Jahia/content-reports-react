@@ -4,6 +4,7 @@ import org.jahia.modules.contentreports.accessreview.RoleHolder.Kind;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import javax.jcr.RepositoryException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -12,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -43,7 +45,7 @@ class RoleReviewTest {
     }
 
     @Test
-    void findsARoleThatIsGivenDirectly() {
+    void findsARoleThatIsGivenDirectly() throws RepositoryException {
         grant("/sites/one/home", "u:bob", "editor");
 
         assertEquals(Collections.singletonList("GRANT editor /sites/one/home direct"), rolesOf(BOB));
@@ -51,7 +53,7 @@ class RoleReviewTest {
     }
 
     @Test
-    void findsARoleThroughNestedGroups() {
+    void findsARoleThroughNestedGroups() throws RepositoryException {
         directory.group(EDITORS, "/groups/writers");
         directory.group("/groups/writers", BOB);
         grant("/sites/one", "g:editors", "editor");
@@ -83,7 +85,7 @@ class RoleReviewTest {
     }
 
     @Test
-    void showsAGroupOfAllUsersOnceAndNotEachUser() {
+    void showsAGroupOfAllUsersOnceAndNotEachUser() throws RepositoryException {
         grant("/", "g:users", "reader");
         grant("/", "g:guest", "reader");
         grant("/sites/one", "g:site-users", "reader");
@@ -104,13 +106,13 @@ class RoleReviewTest {
     }
 
     @Test
-    void namesTheFullAdministratorsThatNoEntryNames() {
+    void namesTheFullAdministratorsThatNoEntryNames() throws RepositoryException {
         assertEquals(Collections.singletonList("GRANT " + RoleReview.FULL_ADMINISTRATOR + " / via /groups/administrators"), rolesOf(ROOT));
         assertEquals(Collections.singletonList("USER " + ROOT + " via /groups/administrators"), holdersOf(RoleReview.FULL_ADMINISTRATOR));
     }
 
     @Test
-    void rootIsAFullAdministratorWithoutTheGroup() {
+    void rootIsAFullAdministratorWithoutTheGroup() throws RepositoryException {
         directory.group("/groups/administrators");
 
         assertEquals(Collections.singletonList("GRANT " + RoleReview.FULL_ADMINISTRATOR + " / direct"), rolesOf(ROOT));
@@ -118,8 +120,18 @@ class RoleReviewTest {
                 holdersOf(RoleReview.FULL_ADMINISTRATOR));
     }
 
+    /** Jahia compares the name only. */
     @Test
-    void showsAnEntryWhosePrincipalIsGone() {
+    void namesEachUserWithTheNameOfTheRootUser() throws RepositoryException {
+        directory.users.add("/sites/one/users/root");
+
+        assertEquals(Arrays.asList("USER " + ROOT + " via /groups/administrators", "USER /sites/one/users/root"), holdersOf(RoleReview.FULL_ADMINISTRATOR));
+        assertEquals(1, rolesOf("/sites/one/users/root").size());
+        assertTrue(review().getUsersWithARole().contains("/sites/one/users/root"));
+    }
+
+    @Test
+    void showsAnEntryWhosePrincipalIsGone() throws RepositoryException {
         grant("/sites/one", "u:gone", "editor");
         grant("/sites/one", "g:gone", "editor");
 
@@ -127,7 +139,7 @@ class RoleReviewTest {
     }
 
     @Test
-    void leavesOutTheOwnerOfAHomeFolderOnly() {
+    void leavesOutTheOwnerOfAHomeFolderOnly() throws RepositoryException {
         grant(BOB, "u:bob", "owner");
         grant(BOB + "/files/private", "u:bob", "owner");
         grant("/sites/one/home", "u:bob", "owner");
@@ -145,7 +157,7 @@ class RoleReviewTest {
     }
 
     @Test
-    void survivesGroupsThatContainEachOther() {
+    void survivesGroupsThatContainEachOther() throws RepositoryException {
         directory.group(EDITORS, "/groups/writers", BOB);
         directory.group("/groups/writers", EDITORS, ALICE);
         grant("/sites/one", "g:editors", "editor");
@@ -154,7 +166,7 @@ class RoleReviewTest {
     }
 
     @Test
-    void showsAGroupOfAllUsersInsideAnotherGroup() {
+    void showsAGroupOfAllUsersInsideAnotherGroup() throws RepositoryException {
         directory.group(EDITORS, "/sites/one/groups/site-users");
         grant("/sites/one", "g:editors", "editor");
 
@@ -170,7 +182,7 @@ class RoleReviewTest {
     }
 
     @Test
-    void showsAGroupThatGivesARoleToNobody() {
+    void showsAGroupThatGivesARoleToNobody() throws RepositoryException {
         directory.group(EDITORS, "/groups/writers");
         directory.group("/groups/writers");
         grant("/sites/one", "g:editors", "editor");
@@ -179,7 +191,7 @@ class RoleReviewTest {
     }
 
     @Test
-    void showsAGroupWhoseMembersCannotBeRead() {
+    void showsAGroupWhoseMembersCannotBeRead() throws RepositoryException {
         directory.group(EDITORS, "/groups/writers", BOB);
         directory.group("/groups/writers");
         directory.unreadable.add("/groups/writers");
@@ -192,7 +204,50 @@ class RoleReviewTest {
     }
 
     @Test
-    void anExternalGroupCanHaveTheNameOfAGroupOfAllUsers() {
+    void showsTheOtherMembersOfAGroupWithABrokenMember() throws RepositoryException {
+        directory.group(EDITORS, BOB, "/users/cc/gone");
+        directory.missing.add("/users/cc/gone");
+        directory.unreadable.add(EDITORS);
+        grant("/sites/one", "g:editors", "editor");
+
+        assertEquals(Arrays.asList("UNREADABLE_GROUP " + EDITORS + " via " + EDITORS, "MISSING /users/cc/gone via " + EDITORS,
+                "USER " + BOB + " via " + EDITORS), holdersOf("editor"));
+        assertTrue(review().getUsersWithARole().containsAll(Arrays.asList(BOB, "/users/cc/gone")));
+    }
+
+    /** The pages of a table share the members, and each answer still names the groups that it could not read. */
+    @Test
+    void sharesTheMembersBetweenReviews() throws RepositoryException {
+        directory.group(EDITORS, BOB);
+        directory.unreadable.add(EDITORS);
+        grant("/sites/one", "g:editors", "editor");
+        grant("/sites/one", "u:bob", "reviewer");
+        final RoleSnapshot snapshot = new RoleSnapshot(entries, 0, Instant.EPOCH);
+
+        new RoleReview(snapshot, directory).getHoldersOf("editor");
+        final RoleReview secondPage = new RoleReview(snapshot, directory);
+        secondPage.getHoldersOf("editor");
+        final RoleReview otherRole = new RoleReview(snapshot, directory);
+        otherRole.getHoldersOf("reviewer");
+
+        assertEquals(1, directory.reads.size());
+        assertEquals(Collections.singleton(EDITORS), secondPage.getUnreadableGroups());
+        assertTrue(otherRole.getUnreadableGroups().isEmpty());
+    }
+
+    /** A server with 50,000 users has 50,000 of these entries. */
+    @Test
+    void doesNotSearchTheOwnerOfEachHomeFolder() throws RepositoryException {
+        grant(BOB, "u:bob", "owner");
+        grant(ALICE + "/bob", "u:bob", "owner");
+
+        assertEquals(Collections.singletonList("USER " + BOB), holdersOf("owner"));
+        assertEquals(Collections.singleton("bob"), new java.util.HashSet<>(directory.searches));
+        assertEquals(2, directory.searches.size());
+    }
+
+    @Test
+    void anExternalGroupCanHaveTheNameOfAGroupOfAllUsers() throws RepositoryException {
         directory.group(EDITORS, "/groups/providers/ldap/users");
         directory.group("/groups/providers/ldap/users", BOB);
         grant("/sites/one", "g:editors", "editor");
@@ -212,7 +267,7 @@ class RoleReviewTest {
     }
 
     @Test
-    void readsTheMembersOfAGroupOnce() {
+    void readsTheMembersOfAGroupOnce() throws RepositoryException {
         directory.group(EDITORS, BOB);
         for (int i = 0; i < 50; i++) {
             grant("/sites/one/page" + i, "g:editors", "editor");
@@ -231,7 +286,7 @@ class RoleReviewTest {
     }
 
     @Test
-    void listsTheUsersThatHaveARole() {
+    void listsTheUsersThatHaveARole() throws RepositoryException {
         directory.group(EDITORS, BOB);
         grant("/sites/one", "g:editors", "editor");
         grant("/sites/one", "u:gone", "editor");
@@ -256,7 +311,7 @@ class RoleReviewTest {
     }
 
     private RoleReview review() {
-        return new RoleReview(entries, 0, Instant.EPOCH, directory);
+        return new RoleReview(new RoleSnapshot(entries, 0, Instant.EPOCH), directory);
     }
 
     private List<String> rolesOf(String userPath) {
@@ -266,9 +321,9 @@ class RoleReviewTest {
                 .collect(Collectors.toList());
     }
 
-    private List<String> holdersOf(String role) {
+    private List<String> holdersOf(String role) throws RepositoryException {
         return review().getHoldersOf(role).stream()
-                .map(holder -> holder.getKind() + " " + (holder.getKind() == Kind.MISSING ? holder.getEntry().getPrincipal() : holder.getPath())
+                .map(holder -> holder.getKind() + " " + (holder.getPath() == null ? holder.getEntry().getPrincipal() : holder.getPath())
                         + holder.getGroupPath().map(path -> " via " + path).orElse(""))
                 .collect(Collectors.toList());
     }
@@ -278,7 +333,9 @@ class RoleReviewTest {
         private final List<String> users = new ArrayList<>();
         private final Map<String, List<String>> groups = new HashMap<>();
         private final List<String> unreadable = new ArrayList<>();
+        private final List<String> missing = new ArrayList<>();
         private final List<String> reads = new ArrayList<>();
+        private final List<String> searches = new ArrayList<>();
 
         private void group(String path, String... members) {
             groups.put(path, Arrays.asList(members));
@@ -286,6 +343,7 @@ class RoleReviewTest {
 
         @Override
         public Optional<String> findUser(String name, String siteKey) {
+            searches.add(name);
             final String start = siteKey == null ? "/users/" : "/sites/" + siteKey + "/users/";
             return users.stream().filter(path -> path.startsWith(start) && path.endsWith("/" + name)).findFirst();
         }
@@ -318,9 +376,17 @@ class RoleReviewTest {
         }
 
         @Override
-        public Optional<List<String>> getMembersOf(String groupPath) {
+        public Members getMembersOf(String groupPath) {
             reads.add(groupPath);
-            return unreadable.contains(groupPath) ? Optional.empty() : Optional.ofNullable(groups.get(groupPath));
+            final List<String> members = groups.getOrDefault(groupPath, Collections.emptyList());
+            return new Members(members.stream().filter(path -> !missing.contains(path)).collect(Collectors.toList()),
+                    members.stream().filter(missing::contains).collect(Collectors.toList()),
+                    groups.containsKey(groupPath) && !unreadable.contains(groupPath));
+        }
+
+        @Override
+        public Set<String> getUsersNamed(String name) {
+            return users.stream().filter(path -> path.endsWith("/" + name)).collect(Collectors.toSet());
         }
 
         @Override

@@ -88,16 +88,17 @@ public class GqlAccessReview {
 
     @GraphQLField
     @GraphQLName("users")
-    @GraphQLDescription("The paths of the first 20 users whose path contains the text. A user of an external directory is found when the user has a role, a token or a login")
+    @GraphQLDescription("The paths of the first 20 users whose name contains the text. A user of an external directory is found when the user has a role, a token or a login")
     public List<String> getUsers(@GraphQLName("search") @GraphQLNonNull final String search) {
         final String text = search.trim().toLowerCase(Locale.ROOT);
         if (text.isEmpty()) {
             return Collections.emptyList();
         }
         return read(() -> accountReviews.review().getAccounts().stream().map(Account::getPath)
-                .filter(path -> path.toLowerCase(Locale.ROOT).contains(text))
-                // The exact name comes first
-                .sorted(Comparator.comparing((String path) -> !path.toLowerCase(Locale.ROOT).endsWith("/" + text)).thenComparing(path -> path))
+                .filter(path -> nameOf(path).contains(text))
+                // The exact name comes first, then the names that start with the text
+                .sorted(Comparator.comparing((String path) -> !nameOf(path).equals(text))
+                        .thenComparing(path -> !nameOf(path).startsWith(text)).thenComparing(path -> path))
                 .limit(MAX_FOUND_USERS).collect(Collectors.toList()));
     }
 
@@ -147,7 +148,7 @@ public class GqlAccessReview {
                             || account.getUse(recordingSince, review.getWhen(), unusedAfter) == Account.Use.UNUSED)
                     .sorted(Comparator.comparing(Account::getPath)).collect(Collectors.toList());
             return new GqlAccessReviewPage.Accounts(accounts, range, review, unusedAfter,
-                    () -> AccessReviewCsv.ofAccounts(accounts, recordingSince, review.getWhen(), unusedAfter));
+                    () -> AccessReviewCsv.ofAccounts(accounts, review.getMissingUsers(), recordingSince, review.getWhen(), unusedAfter));
         });
     }
 
@@ -171,6 +172,11 @@ public class GqlAccessReview {
             return new GqlAccessReviewPage.Tokens(tokens, range, review, maxAge,
                     () -> AccessReviewCsv.ofTokens(tokens, review.getWhen(), maxAge));
         });
+    }
+
+    /** The folders of the path have names too: they are not what the administrator looks for. */
+    private static String nameOf(String path) {
+        return path.substring(path.lastIndexOf('/') + 1).toLowerCase(Locale.ROOT);
     }
 
     private static Duration days(Integer days, int defaultDays) {

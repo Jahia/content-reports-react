@@ -6,6 +6,7 @@
 // The folder does not inherit the rights of its parent: only the module reads it.
 [crnt:loginHistory] > nt:base, jmix:nolive, jmix:noImportExport
  - recordingSince (date)
+ - activeUntil (date)
  + * (crnt:loginBucket)
 
 [crnt:loginBucket] > nt:base, jmix:nolive, jmix:noImportExport

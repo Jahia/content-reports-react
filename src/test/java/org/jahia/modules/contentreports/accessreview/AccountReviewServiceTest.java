@@ -38,6 +38,7 @@ class AccountReviewServiceTest {
     private static final String ALICE = "/users/aa/alice";
     private static final String LDAP_BOB = "/users/providers/ldap/bob";
     private static final String GONE = "/users/cc/gone";
+    private static final Instant ENTRIES_READ = Instant.parse("2026-12-02T08:00:00Z");
     private static final Instant LOGIN = Instant.parse("2026-12-01T08:00:00Z");
 
     private final JCRSessionWrapper session = mock(JCRSessionWrapper.class, Mockito.RETURNS_DEEP_STUBS);
@@ -58,6 +59,7 @@ class AccountReviewServiceTest {
         when(session.getWorkspace().getNodeTypeManager().hasNodeType("patnt:token")).thenReturn(false);
         when(roles.getUsersWithARole()).thenReturn(new TreeSet<>(Collections.singleton(LDAP_BOB)));
         when(roles.getUnreadableGroups()).thenReturn(new TreeSet<>());
+        when(roles.getWhen()).thenReturn(ENTRIES_READ);
         when(history.getLastLogins()).thenReturn(Collections.singletonMap(ALICE, LOGIN));
         when(history.getRecordingSince()).thenReturn(Optional.of(LOGIN));
         final JCRUserNode bob = user(LDAP_BOB, false);
@@ -81,6 +83,7 @@ class AccountReviewServiceTest {
         assertFalse(review.getTokens().isPresent());
         assertTrue(review.getMissingUsers().isEmpty());
         assertTrue(review.getGaps().isEmpty());
+        assertEquals(ENTRIES_READ, review.getWhen(), "the time of the oldest data");
     }
 
     @Test
@@ -95,7 +98,10 @@ class AccountReviewServiceTest {
         when(roles.getUnreadableEntries()).thenReturn(2);
         when(roles.getUnreadableGroups()).thenReturn(new TreeSet<>(Collections.singleton("/groups/ldap")));
 
+        when(history.getLostLogins()).thenReturn(3);
+
         final AccountReview.Gaps gaps = review().getGaps();
+        assertEquals(3, gaps.getLostLogins());
         assertFalse(gaps.isEmpty());
         assertEquals(2, gaps.getUnreadableEntries());
         assertEquals(Collections.singleton("/groups/ldap"), gaps.getUnreadableGroups());

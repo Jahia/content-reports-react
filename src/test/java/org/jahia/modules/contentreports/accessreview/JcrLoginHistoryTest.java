@@ -1,6 +1,7 @@
 package org.jahia.modules.contentreports.accessreview;
 
 import org.jahia.services.content.JCRCallback;
+import org.jahia.services.content.JCRNodeIteratorWrapper;
 import org.jahia.services.content.JCRNodeWrapper;
 import org.jahia.services.content.JCRPropertyWrapper;
 import org.jahia.services.content.JCRSessionWrapper;
@@ -10,11 +11,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 
 import javax.jcr.ItemExistsException;
 import javax.jcr.RepositoryException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,7 +42,7 @@ class JcrLoginHistoryTest {
     private static final Instant MORNING = Instant.parse("2026-12-28T08:00:00Z");
 
     private final JcrLoginHistory history = new JcrLoginHistory();
-    private final JCRSessionWrapper session = mock(JCRSessionWrapper.class);
+    private final JCRSessionWrapper session = mock(JCRSessionWrapper.class, Mockito.RETURNS_DEEP_STUBS);
     private final JCRNodeWrapper settings = mock(JCRNodeWrapper.class);
     private final JCRNodeWrapper root = mock(JCRNodeWrapper.class);
     private final JCRNodeWrapper bucket = mock(JCRNodeWrapper.class);
@@ -76,6 +80,55 @@ class JcrLoginHistoryTest {
         order.verify(root).setAclInheritanceBreak(true);
         order.verify(session).save();
         verify(root).setProperty(eq("recordingSince"), at(MORNING));
+    }
+
+    @Test
+    void startsTheRecordingAgainWhenNothingShowsThatItWasActive() throws RepositoryException {
+        activeUntil(MORNING.minus(Duration.ofHours(25)));
+
+        history.start(MORNING);
+
+        verify(root).setProperty(eq("recordingSince"), at(MORNING));
+        verify(root).setProperty(eq("activeUntil"), at(MORNING));
+    }
+
+    @Test
+    void keepsTheRecordingAfterAShortStop() throws RepositoryException {
+        activeUntil(MORNING.minus(Duration.ofHours(23)));
+
+        history.start(MORNING);
+
+        verify(root, never()).setProperty(eq("recordingSince"), any(Calendar.class));
+        verify(root).setProperty(eq("activeUntil"), at(MORNING));
+    }
+
+    @Test
+    void notesThatTheRecordingWasActive() throws RepositoryException {
+        activeUntil(MORNING);
+
+        history.recordLogin(ALICE, MORNING.plusSeconds(60));
+        verify(root, never()).setProperty(eq("activeUntil"), any(Calendar.class));
+
+        final Instant nextDay = MORNING.plus(Duration.ofDays(1));
+        history.recordLogin(ALICE, nextDay);
+        verify(root).setProperty(eq("activeUntil"), at(nextDay));
+
+        history.stop(nextDay.plusSeconds(60));
+        verify(root).setProperty(eq("activeUntil"), at(nextDay.plusSeconds(60)));
+    }
+
+    @Test
+    void readsTheLastLoginOfAllUsers() throws RepositoryException {
+        final JCRPropertyWrapper path = mock(JCRPropertyWrapper.class);
+        when(path.getString()).thenReturn(ALICE);
+        when(login.getProperty("userPath")).thenReturn(path);
+        existingLogin(MORNING);
+        final JCRNodeIteratorWrapper records = mock(JCRNodeIteratorWrapper.class);
+        when(records.hasNext()).thenReturn(true, false);
+        when(records.nextNode()).thenReturn(login);
+        when(session.getWorkspace().getQueryManager().createQuery("SELECT * FROM [crnt:loginRecord]", "JCR-SQL2").execute().getNodes()).thenReturn(records);
+
+        assertEquals(Collections.singletonMap(ALICE, MORNING), history.getLastLogins());
     }
 
     /** Jahia logs the error of this change and returns false. */
@@ -156,6 +209,15 @@ class JcrLoginHistoryTest {
         when(root.getProperty("recordingSince")).thenReturn(since);
 
         assertEquals(Optional.of(MORNING), history.getRecordingSince());
+    }
+
+    private void activeUntil(Instant time) throws RepositoryException {
+        when(settings.hasNode(anyString())).thenReturn(true);
+        when(root.getAclInheritanceBreak()).thenReturn(true);
+        when(root.hasProperty("recordingSince")).thenReturn(true);
+        when(root.hasProperty("activeUntil")).thenReturn(true);
+        final JCRPropertyWrapper property = dateProperty(time);
+        when(root.getProperty("activeUntil")).thenReturn(property);
     }
 
     private void existingLogin(Instant when) throws RepositoryException {

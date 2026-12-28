@@ -1,7 +1,11 @@
 package org.jahia.modules.contentreports.accessreview;
 
+import javax.jcr.RepositoryException;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The users and the groups of the server, with those of the external providers.
@@ -31,10 +35,45 @@ public interface PrincipalDirectory {
     List<String> getGroupsOf(String userPath);
 
     /**
-     * @return the paths of the users and of the groups that are directly in the group, or empty when they
-     * cannot be read
+     * @return the users and the groups that are directly in the group
      */
-    Optional<List<String>> getMembersOf(String groupPath);
+    Members getMembersOf(String groupPath);
 
     String getRootUserPath();
+
+    /**
+     * @return the paths of all the users with this name: global, of each site and of each provider
+     */
+    Set<String> getUsersNamed(String name) throws RepositoryException;
+
+    /** What is known about the members of a group. */
+    final class Members {
+        private final List<String> paths;
+        private final List<String> missing;
+        private final boolean complete;
+
+        public Members(List<String> paths, List<String> missing, boolean complete) {
+            this.paths = Collections.unmodifiableList(new ArrayList<>(paths));
+            this.missing = Collections.unmodifiableList(new ArrayList<>(missing));
+            this.complete = complete;
+        }
+
+        public List<String> getPaths() {
+            return paths;
+        }
+
+        /**
+         * @return the paths of the members that Jahia does not find: deleted, or in a directory that does not answer
+         */
+        public List<String> getMissing() {
+            return missing;
+        }
+
+        /**
+         * @return false when the group, or one of its members, could not be read
+         */
+        public boolean isComplete() {
+            return complete;
+        }
+    }
 }

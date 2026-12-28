@@ -34,6 +34,13 @@ class AccountTest {
         assertEquals(Use.UNKNOWN, account(LONG_AGO, null).getUse(null, NOW, LIMIT));
     }
 
+    /** The module can be stopped for months: the user can have logged in every day since the last known login. */
+    @Test
+    void anOldLoginIsNoProofWhenTheRecordingStartedAgainSince() {
+        assertEquals(Use.UNKNOWN, account(LONG_AGO, LONG_AGO).getUse(YESTERDAY, NOW, LIMIT));
+        assertEquals(Use.USED, account(LONG_AGO, YESTERDAY).getUse(YESTERDAY, NOW, LIMIT));
+    }
+
     @Test
     void aNewAccountWithoutLoginIsUnknown() {
         assertEquals(Use.UNKNOWN, account(YESTERDAY, null).getUse(LONG_AGO, NOW, LIMIT));

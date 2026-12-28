@@ -6,12 +6,15 @@ import org.jahia.services.content.JCRNodeWrapper;
 import org.jahia.services.content.JCRSessionWrapper;
 import org.jahia.services.content.JCRTemplate;
 import org.osgi.service.component.annotations.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.jcr.InvalidItemStateException;
 import javax.jcr.ItemExistsException;
 import javax.jcr.NodeIterator;
 import javax.jcr.RepositoryException;
 import javax.jcr.query.Query;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -20,6 +23,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TimeZone;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Stores the logins in the JCR, which all the nodes of a cluster share.
@@ -37,14 +41,35 @@ public class JcrLoginHistory implements LoginHistory {
     private static final String TYPE_BUCKET = "crnt:loginBucket";
     private static final String TYPE_RECORD = "crnt:loginRecord";
     private static final String RECORDING_SINCE = "recordingSince";
+    private static final String ACTIVE_UNTIL = "activeUntil";
     private static final String USER_PATH = "userPath";
     private static final String LAST_LOGIN = "lastLogin";
     private static final int BUCKET_NAME_LENGTH = 2;
+    /** After a crash, the last login can be the only sign of activity. A shorter time would forget too much. */
+    private static final Duration MAX_GAP = Duration.ofDays(1);
+    private static final Logger LOGGER = LoggerFactory.getLogger(JcrLoginHistory.class);
+
+    private final AtomicInteger lostLogins = new AtomicInteger();
 
     @Override
     public void start(Instant now) throws RepositoryException {
         write(session -> {
-            openRoot(session, now);
+            final JCRNodeWrapper root = openRoot(session, now);
+            final Instant activeUntil = date(root, ACTIVE_UNTIL).orElse(now);
+            if (activeUntil.isBefore(now.minus(MAX_GAP))) {
+                LOGGER.warn("Access review: no login was recorded from {} to {}. The recording starts again", activeUntil, now);
+                root.setProperty(RECORDING_SINCE, toCalendar(now));
+            }
+            root.setProperty(ACTIVE_UNTIL, toCalendar(now));
+            session.save();
+            return null;
+        });
+    }
+
+    @Override
+    public void stop(Instant now) throws RepositoryException {
+        write(session -> {
+            openRoot(session, now).setProperty(ACTIVE_UNTIL, toCalendar(now));
             session.save();
             return null;
         });
@@ -54,16 +79,31 @@ public class JcrLoginHistory implements LoginHistory {
     public void recordLogin(String userPath, Instant when) throws RepositoryException {
         write(session -> {
             final String name = recordName(userPath);
-            final JCRNodeWrapper bucket = child(openRoot(session, when), bucketName(name), TYPE_BUCKET);
+            final JCRNodeWrapper root = openRoot(session, when);
+            final JCRNodeWrapper bucket = child(root, bucketName(name), TYPE_BUCKET);
             final JCRNodeWrapper login = child(bucket, name, TYPE_RECORD);
             // Another node of the cluster can have written the login of today
             if (!login.hasProperty(LAST_LOGIN) || dayOf(when).isAfter(dayOf(readDate(login, LAST_LOGIN)))) {
                 login.setProperty(USER_PATH, userPath);
                 login.setProperty(LAST_LOGIN, toCalendar(when));
+                // One write each day, whatever the number of logins
+                if (!root.hasProperty(ACTIVE_UNTIL) || dayOf(when).isAfter(dayOf(readDate(root, ACTIVE_UNTIL)))) {
+                    root.setProperty(ACTIVE_UNTIL, toCalendar(when));
+                }
                 session.save();
             }
             return null;
         });
+    }
+
+    @Override
+    public void noteLostLogin() {
+        lostLogins.incrementAndGet();
+    }
+
+    @Override
+    public int getLostLogins() {
+        return lostLogins.get();
     }
 
     @Override

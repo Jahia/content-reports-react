@@ -34,12 +34,14 @@ public final class AccessReviewCsv {
     }
 
     /**
+     * @param missingUsers   the users that Jahia does not find. A file without them would look complete
      * @param recordingSince the start of the recording of the logins, or null when it never started
      */
-    public static String ofAccounts(List<Account> accounts, Instant recordingSince, Instant now, Duration limit) {
+    public static String ofAccounts(List<Account> accounts, List<String> missingUsers, Instant recordingSince, Instant now, Duration limit) {
         return write(Arrays.asList("user", "use", "last login", "created", "locked", "external", "active API tokens"), accounts, account -> Arrays.asList(
                 account.getPath(), account.getUse(recordingSince, now, limit).name(), text(account.getLastLogin()), text(account.getCreated()),
-                String.valueOf(account.isLocked()), String.valueOf(account.isExternal()), String.valueOf(account.getActiveTokens())));
+                String.valueOf(account.isLocked()), String.valueOf(account.isExternal()), String.valueOf(account.getActiveTokens())))
+                + missingUsers.stream().map(path -> Csv.row(Arrays.asList(path, "NOT_FOUND", null, null, null, null, null))).collect(Collectors.joining());
     }
 
     public static String ofTokens(List<ApiToken> tokens, Instant now, Duration maxAge) {

@@ -41,7 +41,7 @@ public final class RoleHolder {
     }
 
     /**
-     * @return the path of the user or of the group, or null when it is missing
+     * @return the path of the user or of the group, or null when an entry names a user or a group that does not exist
      */
     public String getPath() {
         return path;

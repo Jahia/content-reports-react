@@ -57,10 +57,12 @@ public class AccountReviewService {
                 final List<ApiToken> tokens = result.map(ApiTokenReader.Result::getTokens).orElse(null);
                 final Map<String, Integer> activeTokens = countActive(tokens == null ? Collections.emptyList() : tokens, now);
                 namedUsers.addAll(activeTokens.keySet());
-                return new AccountReview(now, recordingSince,
+                // The entries can be older than the accounts
+                final Instant when = roles.getWhen().isBefore(now) ? roles.getWhen() : now;
+                return new AccountReview(when, recordingSince,
                         new AccountReader().read(session, namedUsers, lastLogins, activeTokens), tokens,
                         new AccountReview.Gaps(roles.getUnreadableEntries(),
-                                result.map(ApiTokenReader.Result::getUnreadable).orElse(0), roles.getUnreadableGroups()));
+                                result.map(ApiTokenReader.Result::getUnreadable).orElse(0), roles.getUnreadableGroups(), loginHistory.getLostLogins()));
             });
         });
     }

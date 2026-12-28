@@ -15,7 +15,7 @@ public class RoleReviewService {
 
     static final Duration MAX_AGE = Duration.ofMinutes(1);
 
-    private final RecentValue<AccessEntryReader.Result> entries = new RecentValue<>(MAX_AGE, Clock.systemUTC());
+    private final RecentValue<RoleSnapshot> snapshots = new RecentValue<>(MAX_AGE, Clock.systemUTC());
 
     /** Reads an answer from a review. */
     @FunctionalInterface
@@ -27,15 +27,20 @@ public class RoleReviewService {
      * The next review reads the entries again. Without this, a review can use entries that are one minute old.
      */
     public void refresh() {
-        entries.clear();
+        snapshots.clear();
     }
 
     /**
      * @param question reads the answer from the review. The review works during this call only
      */
     public <T> T review(Question<T> question) throws RepositoryException {
-        final AccessEntryReader.Result result = entries.get(new AccessEntryReader()::read);
-        return JCRTemplate.getInstance().doExecuteWithSystemSession(session -> question.ask(
-                new RoleReview(result.getEntries(), result.getUnreadable(), result.getReadAt(), new JahiaPrincipalDirectory(session))));
+        final RoleSnapshot snapshot = snapshots.get(RoleReviewService::read);
+        return JCRTemplate.getInstance().doExecuteWithSystemSession(session ->
+                question.ask(new RoleReview(snapshot, new JahiaPrincipalDirectory(session))));
+    }
+
+    private static RoleSnapshot read() throws RepositoryException {
+        final AccessEntryReader.Result result = new AccessEntryReader().read();
+        return new RoleSnapshot(result.getEntries(), result.getUnreadable(), result.getReadAt());
     }
 }

@@ -16,7 +16,8 @@ import java.util.Optional;
 public interface LoginHistory {
 
     /**
-     * Prepares the storage, and notes the start of the recording the first time.
+     * Prepares the storage, and notes the start of the recording: the first time, and again when nothing shows
+     * that the recording was active during the last day. The logins of such a time are unknown.
      */
     void start(Instant now) throws RepositoryException;
 
@@ -26,7 +27,22 @@ public interface LoginHistory {
     void recordLogin(String userPath, Instant when) throws RepositoryException;
 
     /**
-     * @return the date before which nothing is known, or empty when the recording never started
+     * Counts a login that could not be recorded.
+     */
+    void noteLostLogin();
+
+    /**
+     * @return the number of logins that this server could not record since the module started
+     */
+    int getLostLogins();
+
+    /**
+     * Notes that the recording was active until now.
+     */
+    void stop(Instant now) throws RepositoryException;
+
+    /**
+     * @return the date before which logins can be missing, or empty when the recording never started
      */
     Optional<Instant> getRecordingSince() throws RepositoryException;
 

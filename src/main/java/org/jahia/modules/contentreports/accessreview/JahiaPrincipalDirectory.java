@@ -1,5 +1,7 @@
 package org.jahia.modules.contentreports.accessreview;
 
+import org.apache.commons.lang3.StringUtils;
+import org.jahia.services.content.JCRContentUtils;
 import org.jahia.services.content.JCRNodeWrapper;
 import org.jahia.services.content.JCRSessionWrapper;
 import org.jahia.services.content.decorator.JCRGroupNode;
@@ -8,8 +10,14 @@ import org.jahia.services.usermanager.JahiaUserManagerService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.jcr.NodeIterator;
+import javax.jcr.RepositoryException;
+import javax.jcr.query.Query;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 /**
@@ -18,6 +26,9 @@ import java.util.stream.Collectors;
 class JahiaPrincipalDirectory implements PrincipalDirectory {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(JahiaPrincipalDirectory.class);
+
+    private static final String MEMBERS = "j:members";
+    private static final String MEMBER = "j:member";
 
     private final JahiaUserManagerService users = JahiaUserManagerService.getInstance();
     private final JahiaGroupManagerService groups = JahiaGroupManagerService.getInstance();
@@ -50,24 +61,75 @@ class JahiaPrincipalDirectory implements PrincipalDirectory {
         return groups.getMembershipByPath(userPath).stream().distinct().collect(Collectors.toList());
     }
 
+    /**
+     * JCRGroupNode.getMembers gives an empty list when it cannot open the group, and no member at all when one
+     * of them is broken. A review must show the other members, and say that something is missing.
+     */
     @Override
-    public Optional<List<String>> getMembersOf(String groupPath) {
-        final JCRGroupNode group = groups.lookupGroupByPath(groupPath, session);
-        if (group == null) {
-            LOGGER.warn("Access review: the group {} cannot be read", groupPath);
-            return Optional.empty();
-        }
+    public Members getMembersOf(String groupPath) {
+        final List<String> paths = new ArrayList<>();
+        final List<String> missing = new ArrayList<>();
+        boolean isComplete = false;
         try {
-            return Optional.of(group.getMembers().stream().map(JCRNodeWrapper::getPath).collect(Collectors.toList()));
-        } catch (RuntimeException e) {
-            // Jahia wraps the error of one member. One broken group must not stop the review
+            final JCRGroupNode group = groups.lookupGroupByPath(groupPath, session);
+            if (group == null) {
+                LOGGER.warn("Access review: the group {} cannot be read", groupPath);
+            } else {
+                isComplete = readMembers(group.getNode(MEMBERS), paths, missing);
+            }
+        } catch (RepositoryException | RuntimeException e) {
+            // One broken group must not stop the review
             LOGGER.warn("Access review: the members of the group {} cannot be read", groupPath, e);
-            return Optional.empty();
         }
+        return new Members(paths, missing, isComplete);
     }
 
     @Override
     public String getRootUserPath() {
         return users.lookupRootUser().getPath();
+    }
+
+    @Override
+    public Set<String> getUsersNamed(String name) throws RepositoryException {
+        final Set<String> paths = new TreeSet<>();
+        final NodeIterator nodes = session.getWorkspace().getQueryManager().createQuery(
+                "SELECT * FROM [jnt:user] AS u WHERE u.[j:nodename] = '" + JCRContentUtils.sqlEncode(name) + "'", Query.JCR_SQL2).execute().getNodes();
+        while (nodes.hasNext()) {
+            paths.add(nodes.nextNode().getPath());
+        }
+        return paths;
+    }
+
+    /**
+     * @return false when a member could not be read
+     */
+    private static boolean readMembers(JCRNodeWrapper folder, List<String> paths, List<String> missing) throws RepositoryException {
+        boolean isComplete = true;
+        final NodeIterator nodes = folder.getNodes();
+        while (nodes.hasNext()) {
+            final JCRNodeWrapper node = (JCRNodeWrapper) nodes.nextNode();
+            if (node.isNodeType("jnt:members")) {
+                isComplete &= readMembers(node, paths, missing);
+            } else if (node.isNodeType("jnt:member") && node.hasProperty(MEMBER)) {
+                isComplete &= readMember(node, paths, missing);
+            }
+        }
+        return isComplete;
+    }
+
+    private static boolean readMember(JCRNodeWrapper node, List<String> paths, List<String> missing) {
+        try {
+            final JCRNodeWrapper member = node.getProperty(MEMBER).getValue().getNode();
+            if (member == null) {
+                // The place of the node in the group is the path of the member
+                missing.add(StringUtils.substringAfter(node.getPath(), "/" + MEMBERS));
+            } else {
+                paths.add(member.getPath());
+            }
+            return true;
+        } catch (RepositoryException | RuntimeException e) {
+            LOGGER.warn("Access review: the member {} of a group cannot be read", node.getPath(), e);
+            return false;
+        }
     }
 }

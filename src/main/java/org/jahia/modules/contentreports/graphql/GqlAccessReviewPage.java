@@ -107,27 +107,29 @@ public abstract class GqlAccessReviewPage {
     public static final class Gaps {
         private final int unreadableEntries;
         private final int unreadableTokens;
+        private final int lostLogins;
         private final List<String> unreadableGroups;
 
-        private Gaps(int unreadableEntries, int unreadableTokens, Collection<String> unreadableGroups) {
+        private Gaps(int unreadableEntries, int unreadableTokens, Collection<String> unreadableGroups, int lostLogins) {
+            this.lostLogins = lostLogins;
             this.unreadableEntries = unreadableEntries;
             this.unreadableTokens = unreadableTokens;
             this.unreadableGroups = new ArrayList<>(unreadableGroups);
         }
 
         static Gaps of(RoleReview review) {
-            return new Gaps(review.getUnreadableEntries(), 0, review.getUnreadableGroups());
+            return new Gaps(review.getUnreadableEntries(), 0, review.getUnreadableGroups(), 0);
         }
 
         static Gaps of(AccountReview.Gaps gaps) {
-            return new Gaps(gaps.getUnreadableEntries(), gaps.getUnreadableTokens(), gaps.getUnreadableGroups());
+            return new Gaps(gaps.getUnreadableEntries(), gaps.getUnreadableTokens(), gaps.getUnreadableGroups(), gaps.getLostLogins());
         }
 
         @GraphQLField
         @GraphQLName("complete")
         @GraphQLDescription("True when everything was read")
         public Boolean getComplete() {
-            return unreadableEntries == 0 && unreadableTokens == 0 && unreadableGroups.isEmpty();
+            return unreadableEntries == 0 && unreadableTokens == 0 && lostLogins == 0 && unreadableGroups.isEmpty();
         }
 
         @GraphQLField
@@ -142,6 +144,13 @@ public abstract class GqlAccessReviewPage {
         @GraphQLDescription("The number of API tokens that could not be read")
         public Integer getUnreadableTokens() {
             return unreadableTokens;
+        }
+
+        @GraphQLField
+        @GraphQLName("lostLogins")
+        @GraphQLDescription("The number of logins that this server could not record since the module started. The accounts can look unused")
+        public Integer getLostLogins() {
+            return lostLogins;
         }
 
         @GraphQLField

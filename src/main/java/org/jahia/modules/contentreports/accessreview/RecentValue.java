@@ -28,13 +28,13 @@ class RecentValue<T> {
 
     synchronized T get(Reader<T> reader) throws RepositoryException {
         final T recent = value.get();
-        final Instant now = clock.instant();
-        if (recent != null && now.isBefore(readAt.plus(maxAge))) {
+        if (recent != null && clock.instant().isBefore(readAt.plus(maxAge))) {
             return recent;
         }
         final T read = reader.read();
         value = new SoftReference<>(read);
-        readAt = now;
+        // After the read: a read that takes longer than the maximum age still serves the threads that wait
+        readAt = clock.instant();
         return read;
     }
 
