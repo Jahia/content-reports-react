@@ -6,6 +6,7 @@ import org.jahia.api.Constants;
 import org.jahia.modules.contentreports.bean.ReportUsersAndGroupsUserInfo;
 import org.jahia.modules.contentreports.exception.ContentReportException;
 import org.jahia.modules.contentreports.util.Csv;
+import org.jahia.modules.contentreports.util.LogText;
 import org.jahia.services.content.JCRContentUtils;
 import org.jahia.services.content.JCRNodeIteratorWrapper;
 import org.jahia.services.content.JCRNodeWrapper;
@@ -103,7 +104,7 @@ public final class ReportUsersAndGroupsGenerator {
         }
         // Reject paths outside /sites/ and any path-traversal sequences
         if (!rootPath.startsWith("/sites/") || rootPath.contains("/.")) {
-            LOGGER.warn("Rejecting unsafe csvRootPath '{}', using default", rootPath);
+            LOGGER.warn("Rejecting unsafe csvRootPath '{}', using default", LogText.of(rootPath));
             return DEFAULT_CSV_ROOT_PATH;
         }
         return rootPath;
