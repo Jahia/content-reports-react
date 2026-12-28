@@ -78,7 +78,8 @@ The Content Report React module offers a modern, user-friendly interface for gen
   | **Administration > Users and Roles > Access review** | The whole server, with the full administrators. Use this page for the complete review |
 
 - A right that is given above the site, for example on `/`, also applies on the site. It is on the page of the server only
-- Jahia gives a role on each site to the group `privileged`, which has all users of the server with an editing or administration role. The page of a site shows this group as one line, and does not count its members as users of the site
+- The page of a site shows some groups as one line, and does not count their members as users of the site: `users`, `guest`, `site-users` and `privileged`. The group `privileged` has all users of the server with an editing or administration role. Jahia adds entries for it to each site: the role `privileged` is refused on the site, and granted on its folders `users` and `groups`
+- A user of another site is on the page of a site when the user has a role there, for example through a global group
 - Requires the server permission `admin` (full server administrators), in the page and in GraphQL. The permission `adminUsers` is not enough, because the review shows the rights of all users
 
   | View | What it shows |

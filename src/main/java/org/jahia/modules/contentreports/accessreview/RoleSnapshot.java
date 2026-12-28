@@ -22,6 +22,8 @@ class RoleSnapshot {
     private final List<String> unreadableEntries;
     private final Instant when;
     private final Map<String, Set<RoleReview.Member>> membersByGroup;
+    /** Shared by the sites: the review of a site leaves some groups unexpanded. */
+    private final Map<String, Set<RoleReview.Member>> siteMembersByGroup;
     private final Map<List<String>, List<String>> groupPathsByName;
 
     /**
@@ -29,13 +31,15 @@ class RoleSnapshot {
      * @param when              the time when the entries were read
      */
     RoleSnapshot(Collection<AccessEntry> entries, List<String> unreadableEntries, Instant when) {
-        this(null, entries, unreadableEntries, when, new ConcurrentHashMap<>(), new ConcurrentHashMap<>());
+        this(null, entries, unreadableEntries, when, new ConcurrentHashMap<>(), new ConcurrentHashMap<>(), new ConcurrentHashMap<>());
     }
 
     private RoleSnapshot(String siteKey, Collection<AccessEntry> entries, List<String> unreadableEntries, Instant when,
-                         Map<String, Set<RoleReview.Member>> membersByGroup, Map<List<String>, List<String>> groupPathsByName) {
+                         Map<String, Set<RoleReview.Member>> membersByGroup, Map<String, Set<RoleReview.Member>> siteMembersByGroup,
+                         Map<List<String>, List<String>> groupPathsByName) {
         this.siteKey = siteKey;
         this.membersByGroup = membersByGroup;
+        this.siteMembersByGroup = siteMembersByGroup;
         this.groupPathsByName = groupPathsByName;
         this.entriesByPrincipal = entries.stream().collect(Collectors.groupingBy(AccessEntry::getPrincipal));
         this.entriesByRole = entries.stream().collect(Collectors.groupingBy(AccessEntry::getRole));
@@ -52,7 +56,7 @@ class RoleSnapshot {
                 entriesByRole.values().stream().flatMap(List::stream)
                         .filter(entry -> AccessEntry.isOnSite(entry.getNodePath(), key)).collect(Collectors.toList()),
                 unreadableEntries.stream().filter(path -> path.isEmpty() || AccessEntry.isOnSite(path, key)).collect(Collectors.toList()),
-                when, membersByGroup, groupPathsByName);
+                when, siteMembersByGroup, siteMembersByGroup, groupPathsByName);
     }
 
     /**

@@ -421,7 +421,8 @@
         "empty": "Dieser Benutzer hat keine Rolle.",
         "required": "Geben Sie einen Benutzernamen oder einen Teil davon ein.",
         "many": "Die ersten {{number}} Benutzer werden angezeigt. Geben Sie mehr vom Namen ein, um andere Benutzer zu finden.",
-        "siteNotFound": "Kein Benutzer dieser Website gefunden. Die Benutzer einer Website sind ihre eigenen Konten und diejenigen, die direkt oder über eine Gruppe eine Rolle darauf haben."
+        "siteNotFound": "Kein Benutzer dieser Website gefunden. Die Benutzer einer Website sind ihre eigenen Konten und diejenigen, die eine Rolle darauf haben. Ein Benutzer, der nur über eine Gruppe aller Benutzer eine Rolle hat, wird nicht gefunden: Diese Gruppen stehen in der Ansicht nach Rolle.",
+        "siteEmpty": "Dieser Benutzer hat keine Rolle auf dieser Website. Rechte, die außerhalb der Website vergeben sind, stehen in der Zugriffsprüfung des Servers."
       },
       "role": {
         "caption": "Wer die Rolle {{- role}} hat",

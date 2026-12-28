@@ -48,7 +48,7 @@ public final class RoleReview {
     private static final String USER_PREFIX = "u:";
     private static final String GROUP_PREFIX = "g:";
     private static final String ADMINISTRATORS_PATH = "/groups/" + JahiaGroupManagerService.ADMINISTRATORS_GROUPNAME;
-    /** The users who have an editing role on any site. Jahia gives this group a role on each site. */
+    /** The users who have an editing or administration role on any site. Jahia adds entries for this group to each site. */
     private static final String PRIVILEGED_PATH = "/groups/" + JahiaGroupManagerService.PRIVILEGED_GROUPNAME;
     private static final Pattern PRINCIPAL_PATH = Pattern.compile("^(?:/sites/([^/]+))?/(users|groups)/(?:.*/)?([^/]+)$");
 
@@ -83,12 +83,13 @@ public final class RoleReview {
     }
 
     /**
-     * @return true when the path is the path of a user that Jahia finds, and not the one of a user of another site
-     * in the review of a site
+     * @return true when the path is the path of a user that Jahia finds. In the review of a site, a user of another
+     * site needs a role on this site, for example through a global group
      */
-    public boolean isUser(String path) {
+    public boolean isUser(String path) throws RepositoryException {
         final Matcher matcher = PRINCIPAL_PATH.matcher(StringUtils.defaultString(path));
-        return matcher.matches() && "users".equals(matcher.group(2)) && !isOfOtherSite(matcher.group(1)) && directory.isUser(path);
+        return matcher.matches() && "users".equals(matcher.group(2)) && directory.isUser(path)
+                && (!isOfOtherSite(matcher.group(1)) || getUsersWithARole().contains(path));
     }
 
     private boolean isOfOtherSite(String userSiteKey) {
@@ -244,9 +245,7 @@ public final class RoleReview {
         if (paths.isEmpty()) {
             return Stream.of(new RoleHolder(Kind.MISSING, null, entry, null));
         }
-        return paths.stream().flatMap(path -> isOfServer() || !PRIVILEGED_PATH.equals(path) ? membersOf(entry, path)
-                // Its members are users of the other sites too
-                : Stream.of(new RoleHolder(Kind.ALL_PRIVILEGED, path, entry, null)));
+        return paths.stream().flatMap(path -> membersOf(entry, path));
     }
 
     private Stream<RoleHolder> membersOf(AccessEntry entry, String groupPath) {
@@ -264,6 +263,11 @@ public final class RoleReview {
     /** Two groups can contain each other, so this visits a group once. */
     private void collectMembers(String groupPath, Set<String> visited, Set<Member> members) {
         if (!visited.add(groupPath)) {
+            return;
+        }
+        if (!isOfServer() && PRIVILEGED_PATH.equals(groupPath)) {
+            // Its members are the users of the other sites too
+            members.add(new Member(Kind.ALL_PRIVILEGED, groupPath));
             return;
         }
         final PrincipalDirectory.Members found = directory.getMembersOf(groupPath);

@@ -421,7 +421,8 @@
         "empty": "Este usuario no tiene ningún rol.",
         "required": "Introduzca un nombre de usuario o una parte.",
         "many": "Se muestran los primeros {{number}} usuarios. Introduzca una parte mayor del nombre para encontrar otros.",
-        "siteNotFound": "No se encontró ningún usuario de este sitio. Los usuarios de un sitio son sus propias cuentas y las que tienen un rol en él, directamente o a través de un grupo."
+        "siteNotFound": "No se encontró ningún usuario de este sitio. Los usuarios de un sitio son sus propias cuentas y las que tienen un rol en él. No se encuentra a un usuario que solo tiene un rol a través de un grupo de todos los usuarios: estos grupos están en la vista por rol.",
+        "siteEmpty": "Este usuario no tiene ningún rol en este sitio. Los derechos dados fuera del sitio están en la revisión de accesos del servidor."
       },
       "role": {
         "caption": "Quién tiene el rol {{- role}}",

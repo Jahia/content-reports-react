@@ -421,7 +421,8 @@
         "empty": "Este utilizador não tem nenhuma função.",
         "required": "Introduza um nome de utilizador ou uma parte.",
         "many": "São mostrados os primeiros {{number}} utilizadores. Introduza uma parte maior do nome para encontrar outros.",
-        "siteNotFound": "Nenhum utilizador deste site encontrado. Os utilizadores de um site são as suas próprias contas e as que têm uma função nele, diretamente ou através de um grupo."
+        "siteNotFound": "Nenhum utilizador deste site encontrado. Os utilizadores de um site são as suas próprias contas e as que têm uma função nele. Um utilizador que só tem uma função através de um grupo de todos os utilizadores não é encontrado: estes grupos estão na vista por função.",
+        "siteEmpty": "Este utilizador não tem nenhuma função neste site. Os direitos dados fora do site estão na revisão de acessos do servidor."
       },
       "role": {
         "caption": "Quem tem a função {{- role}}",

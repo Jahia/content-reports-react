@@ -319,7 +319,7 @@ class RoleReviewTest {
     }
 
     @Test
-    void knowsThePathsOfTheUsers() {
+    void knowsThePathsOfTheUsers() throws RepositoryException {
         directory.users.add(BOB);
 
         assertTrue(review().isUser(BOB));
@@ -365,7 +365,21 @@ class RoleReviewTest {
     }
 
     @Test
-    void theReviewOfASiteDoesNotKnowTheUsersOfAnotherSite() {
+    void theReviewOfASiteDoesNotExpandThisGroupInsideAnotherOneAndTheServerDoes() throws RepositoryException {
+        directory.group("/groups/privileged", BOB);
+        directory.group(EDITORS, "/groups/privileged", ALICE);
+        grant("/sites/one", "g:editors", "editor");
+        final RoleSnapshot server = new RoleSnapshot(entries, Collections.emptyList(), Instant.EPOCH);
+
+        // The two reviews share the snapshot, whatever the order
+        for (int i = 0; i < 2; i++) {
+            assertEquals(Collections.singleton(ALICE), new RoleReview(server.ofSite("one"), directory).getUsersWithARole());
+            assertEquals(new java.util.TreeSet<>(Arrays.asList(ALICE, BOB, ROOT)), new RoleReview(server, directory).getUsersWithARole());
+        }
+    }
+
+    @Test
+    void theReviewOfASiteKnowsAUserOfAnotherSiteOnlyWithARoleOnIt() throws RepositoryException {
         directory.users.add("/sites/two/users/aa/carol");
         final RoleReview site = siteReview(Collections.emptyList());
 
@@ -373,6 +387,9 @@ class RoleReviewTest {
         assertTrue(site.isUser(ALICE));
         assertFalse(site.isUser("/sites/two/users/aa/carol"));
         assertTrue(review().isUser("/sites/two/users/aa/carol"));
+        directory.group(EDITORS, "/sites/two/users/aa/carol");
+        grant("/sites/one", "g:editors", "editor");
+        assertTrue(siteReview(Collections.emptyList()).isUser("/sites/two/users/aa/carol"));
     }
 
     @Test

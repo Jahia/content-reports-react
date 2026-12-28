@@ -422,7 +422,8 @@
         "empty": "This user has no role.",
         "required": "Enter a user name or a part of it.",
         "many": "The first {{number}} users are shown. Enter more of the name to find other users.",
-        "siteNotFound": "No user of this site found. The users of a site are its own accounts and those that have a role on it, directly or through a group."
+        "siteNotFound": "No user of this site found. The users of a site are its own accounts and those that have a role on it. A user who has a role only through a group of all users is not found: see these groups in the view by role.",
+        "siteEmpty": "This user has no role on this site. Rights that are given outside the site are in the access review of the server."
       },
       "role": {
         "caption": "Who has the role {{- role}}",

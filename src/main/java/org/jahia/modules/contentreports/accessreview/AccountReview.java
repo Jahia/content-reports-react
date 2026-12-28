@@ -1,5 +1,7 @@
 package org.jahia.modules.contentreports.accessreview;
 
+import org.jahia.services.usermanager.JahiaUserManagerService;
+
 import javax.jcr.RepositoryException;
 import java.time.Duration;
 import java.time.Instant;
@@ -12,6 +14,7 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The accounts and the API tokens at one moment.
@@ -79,10 +82,14 @@ public final class AccountReview {
     AccountReview ofSite(String siteKey, RoleReview roles) throws RepositoryException {
         final Set<String> usersWithARole = roles.getUsersWithARole();
         final Set<String> missingPrincipals = roles.getMissingPrincipals();
+        final Set<String> known = accounts.stream().map(Account::getPath).collect(Collectors.toSet());
         final Predicate<String> isOfSite = path -> usersWithARole.contains(path) || AccessEntry.isOnSite(path, siteKey);
         return new AccountReview(when, recordingSince, lastLostLogin,
                 accounts.stream().filter(account -> isOfSite.test(account.getPath())).collect(Collectors.toList()),
-                missingUsers.stream().filter(name -> isOfSite.test(name) || missingPrincipals.contains(name)).collect(Collectors.toList()),
+                // A user who was created or removed after the accounts were read is named here, and not left out
+                Stream.of(missingUsers.stream().filter(isOfSite), missingPrincipals.stream(),
+                        usersWithARole.stream().filter(path -> !known.contains(path) && !JahiaUserManagerService.GUEST_USERPATH.equals(path)))
+                        .flatMap(names -> names).distinct().collect(Collectors.toList()),
                 getTokens().map(all -> all.stream().filter(token -> isOfSite.test(token.getOwnerPath())).collect(Collectors.toList())).orElse(null),
                 // The owner of an unreadable token is unknown: it can be a user of the site
                 new Gaps(roles.getUnreadableEntries(), gaps.getUnreadableTokens(), roles.getUnreadableGroups()));

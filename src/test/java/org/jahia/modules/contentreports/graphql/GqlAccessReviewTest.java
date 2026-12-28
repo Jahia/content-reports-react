@@ -141,7 +141,7 @@ class GqlAccessReviewTest {
     }
 
     @Test
-    void givesOnePageAndAllTheLinesAsCsv() {
+    void givesOnePageAndAllTheLinesAsCsv() throws RepositoryException {
         when(roles.isUser(ALICE)).thenReturn(true);
         final List<RoleGrant> grants = IntStream.range(0, 5).mapToObj(i -> grant("role" + i)).collect(Collectors.toList());
         when(roles.getRolesOf(ALICE)).thenReturn(grants);

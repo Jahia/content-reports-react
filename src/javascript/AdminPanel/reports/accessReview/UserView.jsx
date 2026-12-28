@@ -104,7 +104,7 @@ const UserView = ({executeQuery}) => {
                 <ReviewResult
                     view={view}
                     caption={t('accessReview.user.caption', {user: userPath})}
-                    emptyText={t('accessReview.user.empty')}
+                    emptyText={t(siteKey ? 'accessReview.user.siteEmpty' : 'accessReview.user.empty')}
                     columns={[
                         {key: 'role', label: t('accessReview.columns.role'), render: row => formatRole(row.role, t)},
                         ...entryColumns(t)

@@ -161,8 +161,9 @@ class AccountReviewServiceTest {
         when(roles.getMissingPrincipals()).thenReturn(new TreeSet<>(Arrays.asList("g:gone", "g:gone-elsewhere")));
         when(roles.getSnapshot()).thenReturn(new RoleSnapshot(Collections.emptyList(), Collections.emptyList(), ENTRIES_READ));
         final RoleReview site = mock(RoleReview.class);
-        when(site.getUsersWithARole()).thenReturn(new TreeSet<>(Arrays.asList(LDAP_BOB, GONE)));
-        when(site.getMissingPrincipals()).thenReturn(new TreeSet<>(Collections.singleton("g:gone")));
+        // The last two changed after the accounts were read
+        when(site.getUsersWithARole()).thenReturn(new TreeSet<>(Arrays.asList(LDAP_BOB, GONE, "/users/guest", "/users/new")));
+        when(site.getMissingPrincipals()).thenReturn(new TreeSet<>(Arrays.asList("g:gone", "u:deleted")));
         when(site.getUnreadableEntries()).thenReturn(3);
         when(site.getUnreadableGroups()).thenReturn(new TreeSet<>());
         final AtomicInteger siteReads = new AtomicInteger();
@@ -183,7 +184,7 @@ class AccountReviewServiceTest {
         final AccountReview review = service.reviewSite("one");
 
         assertEquals(new TreeSet<>(Arrays.asList(LDAP_BOB, siteUser)), review.getAccounts().stream().map(Account::getPath).collect(Collectors.toCollection(TreeSet::new)));
-        assertEquals(Arrays.asList(GONE, "g:gone"), review.getMissingUsers());
+        assertEquals(Arrays.asList(GONE, "g:gone", "u:deleted", "/users/new"), review.getMissingUsers());
         assertEquals(3, review.getGaps().getUnreadableEntries());
         assertFalse(review.getTokens().isPresent());
         assertSame(review, service.reviewSite("one"));
