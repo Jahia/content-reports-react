@@ -1,0 +1,140 @@
+package org.jahia.modules.contentreports.accessreview;
+
+import org.jahia.services.content.JCRCallback;
+import org.jahia.services.content.JCRNodeIteratorWrapper;
+import org.jahia.services.content.JCRSessionWrapper;
+import org.jahia.services.content.JCRStoreProvider;
+import org.jahia.services.content.JCRTemplate;
+import org.jahia.services.content.decorator.JCRUserNode;
+import org.jahia.services.usermanager.JahiaUserManagerService;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
+
+import javax.jcr.RepositoryException;
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Optional;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+
+class AccountReviewServiceTest {
+
+    private static final String ALICE = "/users/aa/alice";
+    private static final String LDAP_BOB = "/users/providers/ldap/bob";
+    private static final String GONE = "/users/cc/gone";
+    private static final Instant LOGIN = Instant.parse("2026-12-01T08:00:00Z");
+
+    private final JCRSessionWrapper session = mock(JCRSessionWrapper.class, Mockito.RETURNS_DEEP_STUBS);
+    private final JahiaUserManagerService users = mock(JahiaUserManagerService.class);
+    private final LoginHistory history = mock(LoginHistory.class);
+    private final RoleReview roles = mock(RoleReview.class);
+    private MockedStatic<JCRTemplate> templates;
+    private MockedStatic<JahiaUserManagerService> userManagers;
+
+    @BeforeEach
+    void connect() throws RepositoryException {
+        final JCRTemplate template = mock(JCRTemplate.class);
+        when(template.doExecuteWithSystemSession(any())).thenAnswer(call -> ((JCRCallback<?>) call.getArgument(0)).doInJCR(session));
+        templates = mockStatic(JCRTemplate.class);
+        templates.when(JCRTemplate::getInstance).thenReturn(template);
+        userManagers = mockStatic(JahiaUserManagerService.class);
+        userManagers.when(JahiaUserManagerService::getInstance).thenReturn(users);
+        when(session.getWorkspace().getNodeTypeManager().hasNodeType("patnt:token")).thenReturn(false);
+        when(roles.getUsersWithARole()).thenReturn(new TreeSet<>(Collections.singleton(LDAP_BOB)));
+        when(roles.getUnreadableGroups()).thenReturn(new TreeSet<>());
+        when(history.getLastLogins()).thenReturn(Collections.singletonMap(ALICE, LOGIN));
+        when(history.getRecordingSince()).thenReturn(Optional.of(LOGIN));
+        final JCRUserNode bob = user(LDAP_BOB, false);
+        when(users.lookupUserByPath(LDAP_BOB, session)).thenReturn(bob);
+        localUsers(user(ALICE, true), user("/users/guest", true));
+    }
+
+    @AfterEach
+    void close() {
+        templates.close();
+        userManagers.close();
+    }
+
+    @Test
+    void listsTheLocalUsersAndTheExternalUsersWithARole() throws RepositoryException {
+        final AccountReview review = review();
+
+        assertEquals(Arrays.asList(ALICE + " false " + LOGIN, LDAP_BOB + " true -"), review.getAccounts().stream()
+                .map(account -> account.getPath() + " " + account.isExternal() + " " + account.getLastLogin().map(Instant::toString).orElse("-"))
+                .collect(Collectors.toList()));
+        assertFalse(review.getTokens().isPresent());
+        assertTrue(review.getMissingUsers().isEmpty());
+        assertTrue(review.getGaps().isEmpty());
+    }
+
+    @Test
+    void namesTheUsersThatJahiaDoesNotFind() throws RepositoryException {
+        when(roles.getUsersWithARole()).thenReturn(new TreeSet<>(Collections.singleton(GONE)));
+
+        assertEquals(Collections.singletonList(GONE), review().getMissingUsers());
+    }
+
+    @Test
+    void saysWhatTheReviewOfTheRolesCouldNotRead() throws RepositoryException {
+        when(roles.getUnreadableEntries()).thenReturn(2);
+        when(roles.getUnreadableGroups()).thenReturn(new TreeSet<>(Collections.singleton("/groups/ldap")));
+
+        final AccountReview.Gaps gaps = review().getGaps();
+        assertFalse(gaps.isEmpty());
+        assertEquals(2, gaps.getUnreadableEntries());
+        assertEquals(Collections.singleton("/groups/ldap"), gaps.getUnreadableGroups());
+    }
+
+    @Test
+    void failsWhenTheUsersCannotBeListed() throws RepositoryException {
+        when(session.getWorkspace().getQueryManager().createQuery(anyString(), anyString()).execute())
+                .thenThrow(new RepositoryException("no index"));
+
+        assertThrows(RepositoryException.class, this::review);
+    }
+
+    private AccountReview review() throws RepositoryException {
+        final RoleReviewService roleReviews = new RoleReviewService() {
+            @Override
+            public <T> T review(Question<T> question) throws RepositoryException {
+                return question.ask(roles);
+            }
+        };
+        return new AccountReviewService(history, roleReviews).review();
+    }
+
+    private void localUsers(JCRUserNode... nodes) throws RepositoryException {
+        final List<JCRUserNode> found = Arrays.asList(nodes);
+        final Iterator<JCRUserNode> iterator = found.iterator();
+        final JCRNodeIteratorWrapper result = mock(JCRNodeIteratorWrapper.class);
+        when(result.hasNext()).thenAnswer(call -> iterator.hasNext());
+        when(result.nextNode()).thenAnswer(call -> iterator.next());
+        when(session.getWorkspace().getQueryManager().createQuery(anyString(), anyString()).execute().getNodes()).thenReturn(result);
+    }
+
+    private static JCRUserNode user(String path, boolean isLocal) throws RepositoryException {
+        final JCRStoreProvider provider = mock(JCRStoreProvider.class);
+        when(provider.isDefault()).thenReturn(isLocal);
+        final JCRUserNode user = mock(JCRUserNode.class);
+        when(user.getPath()).thenReturn(path);
+        when(user.getIdentifier()).thenReturn(path);
+        when(user.getProvider()).thenReturn(provider);
+        return user;
+    }
+}

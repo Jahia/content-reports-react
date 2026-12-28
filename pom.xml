@@ -130,6 +130,13 @@
             <version>5.14.2</version>
             <scope>test</scope>
         </dependency>
+        <!-- The methods of JCRUserNode use it, so a test needs it to mock this class -->
+        <dependency>
+            <groupId>com.google.guava</groupId>
+            <artifactId>guava</artifactId>
+            <version>33.4.8-jre</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
