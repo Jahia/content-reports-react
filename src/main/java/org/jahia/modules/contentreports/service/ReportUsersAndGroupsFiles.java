@@ -38,9 +38,11 @@ public final class ReportUsersAndGroupsFiles {
     private static final Pattern REPORT_FILE = Pattern.compile(
             "/" + FOLDER_NAME + "/\\p{Nd}{4}(?:/\\p{Nd}{2}){5}/" + FOLDER_NAME + "-\\p{Nd}{8}-\\p{Nd}{4}(?:\\p{Nd}{2}-\\p{Nd}{3})?\\.csv\\z");
     private static final String TYPE_FILE = "jnt:file";
-    private static final String TYPE_FOLDER = "jnt:folder";
+    /** An entry that Jahia adds by itself, and that revokeAllRoles keeps. */
+    private static final String TYPE_EXTERNAL_ENTRY = "jnt:externalAce";
     private static final String RIGHTS = "j:acl";
-    private static final List<String> WORKSPACES = Collections.unmodifiableList(Arrays.asList("default", "live"));
+    private static final String WORKSPACE_LIVE = "live";
+    private static final List<String> WORKSPACES = Collections.unmodifiableList(Arrays.asList("default", WORKSPACE_LIVE));
 
     private ReportUsersAndGroupsFiles() {
     }
@@ -159,7 +161,7 @@ public final class ReportUsersAndGroupsFiles {
 
     private static int closeAllIn(JCRSessionWrapper session, List<RepositoryException> failures) throws RepositoryException {
         final NodeIterator nodes = query(session, String.format(
-                "SELECT * FROM [jnt:folder] AS f WHERE f.[j:nodename] = '%s' AND ISDESCENDANTNODE(f, '/sites')", FOLDER_NAME));
+                "SELECT * FROM [nt:folder] AS f WHERE NAME(f) = '%s' AND ISDESCENDANTNODE(f, '/sites')", FOLDER_NAME));
         int closed = 0;
         while (nodes.hasNext()) {
             try {
@@ -193,6 +195,18 @@ public final class ReportUsersAndGroupsFiles {
         return true;
     }
 
+    /**
+     * Does the same for the published copy of a report folder, when there is one, and saves it.
+     */
+    static void closePublished(String path) throws RepositoryException {
+        JCRTemplate.getInstance().doExecuteWithSystemSessionAsUser(null, WORKSPACE_LIVE, null, session -> {
+            if (session.nodeExists(path) && close(session.getNode(path))) {
+                session.save();
+            }
+            return null;
+        });
+    }
+
     /** Reads the nodes one by one: a query can miss a node that was saved a moment ago. */
     private static boolean removeEntries(JCRNodeWrapper folder) throws RepositoryException {
         boolean isRemoved = false;
@@ -200,19 +214,32 @@ public final class ReportUsersAndGroupsFiles {
         while (!toRead.isEmpty()) {
             final JCRNodeWrapper node = toRead.pop();
             if (node.hasNode(RIGHTS) && node.getNode(RIGHTS).hasNodes()) {
+                for (JCRNodeWrapper entry : childrenOf(node.getNode(RIGHTS))) {
+                    if (entry.isNodeType(TYPE_EXTERNAL_ENTRY)) {
+                        entry.remove();
+                    }
+                }
                 if (!node.revokeAllRoles()) {
                     throw new RepositoryException("Unable to set the rights of " + node.getPath());
                 }
                 isRemoved = true;
             }
-            if (node.isNodeType(TYPE_FOLDER)) {
-                final NodeIterator children = node.getNodes();
-                while (children.hasNext()) {
-                    toRead.push((JCRNodeWrapper) children.nextNode());
+            for (JCRNodeWrapper child : childrenOf(node)) {
+                if (!RIGHTS.equals(child.getName())) {
+                    toRead.push(child);
                 }
             }
         }
         return isRemoved;
+    }
+
+    private static List<JCRNodeWrapper> childrenOf(JCRNodeWrapper node) throws RepositoryException {
+        final List<JCRNodeWrapper> children = new ArrayList<>();
+        final NodeIterator nodes = node.getNodes();
+        while (nodes.hasNext()) {
+            children.add((JCRNodeWrapper) nodes.nextNode());
+        }
+        return children;
     }
 
     private static Optional<JCRNodeWrapper> find(JCRSessionWrapper session, String path) throws RepositoryException {

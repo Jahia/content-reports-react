@@ -98,7 +98,7 @@ public final class ReportUsersAndGroupsGenerator {
     }
 
     public static String normalizeRootPath(String csvRootPath) {
-        String rootPath = StringUtils.defaultIfBlank(csvRootPath, DEFAULT_CSV_ROOT_PATH).trim();
+        String rootPath = StringUtils.defaultIfBlank(csvRootPath, DEFAULT_CSV_ROOT_PATH).trim().replaceAll("/+", "/");
         while (rootPath.length() > 1 && rootPath.endsWith("/")) {
             rootPath = rootPath.substring(0, rootPath.length() - 1);
         }
@@ -110,15 +110,16 @@ public final class ReportUsersAndGroupsGenerator {
         return rootPath;
     }
 
-    private static List<String> normalizeProperties(List<String> userPropertiesToExport) {
+    static List<String> normalizeProperties(List<String> userPropertiesToExport) {
         if (userPropertiesToExport == null || userPropertiesToExport.isEmpty()) {
             return Collections.emptyList();
         }
 
         final LinkedHashSet<String> uniqueProperties = new LinkedHashSet<>();
         for (String property : userPropertiesToExport) {
-            if (StringUtils.isNotBlank(property) && !BLOCKED_PROPERTIES.contains(property.trim())) {
-                uniqueProperties.add(property.trim());
+            final String name = StringUtils.trimToEmpty(property);
+            if (!name.isEmpty() && name.equals(LogText.of(name)) && !BLOCKED_PROPERTIES.contains(name)) {
+                uniqueProperties.add(name);
             }
         }
 
@@ -157,8 +158,10 @@ public final class ReportUsersAndGroupsGenerator {
             }
 
             try (InputStream csvInputStream = Files.newInputStream(csvPath)) {
+                final String reportPath = rootPath + "/" + ReportUsersAndGroupsFiles.FOLDER_NAME;
+                ReportUsersAndGroupsFiles.closePublished(reportPath);
                 JCRTemplate.getInstance().doExecuteWithSystemSession((JCRSessionWrapper session) -> {
-                    final JCRNodeWrapper reportFolder = mkdirs(session.getRootNode(), rootPath + "/" + ReportUsersAndGroupsFiles.FOLDER_NAME);
+                    final JCRNodeWrapper reportFolder = mkdirs(session.getRootNode(), reportPath);
                     ReportUsersAndGroupsFiles.close(reportFolder);
                     final JCRNodeWrapper folderNode = mkdirs(reportFolder, storageFolder);
                     folderNode.uploadFile(csvFileName, csvInputStream, "text/csv");

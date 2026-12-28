@@ -187,15 +187,17 @@ class ReportUsersAndGroupsFilesTest {
         when(folder.revokeAllRoles()).thenAnswer(call -> isBroken.getAndSet(false));
         final JCRNodeWrapper year = folder();
         final JCRNodeWrapper month = folder();
-        final JCRNodeWrapper report = mock(JCRNodeWrapper.class);
-        when(report.revokeAllRoles()).thenReturn(true);
+        final JCRNodeWrapper report = folder();
+        final JCRNodeWrapper content = folder();
         children(folder, year);
         children(year, month);
         children(month, report);
+        children(report, content);
         rights(folder, true);
         rights(year, true);
         rights(month, false);
         rights(report, true);
+        rights(content, true);
 
         assertTrue(ReportUsersAndGroupsFiles.close(folder));
         final InOrder order = inOrder(folder);
@@ -204,6 +206,44 @@ class ReportUsersAndGroupsFilesTest {
         verify(year).revokeAllRoles();
         verify(month, never()).revokeAllRoles();
         verify(report).revokeAllRoles();
+        verify(content).revokeAllRoles();
+    }
+
+    @Test
+    void removesTheEntriesOfEveryType() throws RepositoryException {
+        final JCRNodeWrapper folder = folder();
+        final JCRNodeWrapper entry = mock(JCRNodeWrapper.class);
+        final JCRNodeWrapper externalEntry = mock(JCRNodeWrapper.class);
+        when(externalEntry.isNodeType("jnt:externalAce")).thenReturn(true);
+        final JCRNodeWrapper rights = rights(folder, true);
+        when(rights.getName()).thenReturn("j:acl");
+        children(rights, entry, externalEntry);
+        children(folder, rights);
+
+        assertTrue(ReportUsersAndGroupsFiles.close(folder));
+        final InOrder order = inOrder(externalEntry, folder);
+        order.verify(externalEntry).remove();
+        order.verify(folder).revokeAllRoles();
+        order.verify(folder).setAclInheritanceBreak(true);
+        verify(entry, never()).remove();
+        verify(rights, never()).hasNode("j:acl");
+    }
+
+    @Test
+    void setsTheRightsOfThePublishedFolder() throws RepositoryException {
+        final String path = "/sites/a/files/report-users-and-groups";
+        final JCRNodeWrapper folder = folder();
+        when(liveSession.nodeExists(path)).thenReturn(true);
+        when(liveSession.getNode(path)).thenReturn(folder);
+
+        ReportUsersAndGroupsFiles.closePublished(path);
+        final InOrder order = inOrder(folder, liveSession);
+        order.verify(folder).setAclInheritanceBreak(true);
+        order.verify(liveSession).save();
+        verify(session, never()).save();
+
+        ReportUsersAndGroupsFiles.closePublished("/sites/b/files/report-users-and-groups");
+        verify(liveSession, never()).getNode("/sites/b/files/report-users-and-groups");
     }
 
     @Test
@@ -216,18 +256,19 @@ class ReportUsersAndGroupsFilesTest {
 
     private static JCRNodeWrapper folder() throws RepositoryException {
         final JCRNodeWrapper folder = mock(JCRNodeWrapper.class);
-        when(folder.isNodeType("jnt:folder")).thenReturn(true);
         when(folder.setAclInheritanceBreak(true)).thenReturn(true);
         when(folder.revokeAllRoles()).thenReturn(true);
         children(folder);
         return folder;
     }
 
-    private static void rights(JCRNodeWrapper owner, boolean hasEntries) throws RepositoryException {
+    private static JCRNodeWrapper rights(JCRNodeWrapper owner, boolean hasEntries) throws RepositoryException {
         final JCRNodeWrapper rights = mock(JCRNodeWrapper.class);
         when(rights.hasNodes()).thenReturn(hasEntries);
         when(owner.hasNode("j:acl")).thenReturn(true);
         when(owner.getNode("j:acl")).thenReturn(rights);
+        children(rights);
+        return rights;
     }
 
     private static void children(JCRNodeWrapper folder, JCRNodeWrapper... children) throws RepositoryException {
@@ -247,6 +288,6 @@ class ReportUsersAndGroupsFilesTest {
         final JCRWorkspaceWrapper workspace = mock(JCRWorkspaceWrapper.class, RETURNS_DEEP_STUBS);
         when(in.getWorkspace()).thenReturn(workspace);
         final JCRNodeIteratorWrapper nodes = iterator(folders);
-        when(workspace.getQueryManager().createQuery(contains("[jnt:folder]"), anyString()).execute().getNodes()).thenReturn(nodes);
+        when(workspace.getQueryManager().createQuery(contains("[nt:folder]"), anyString()).execute().getNodes()).thenReturn(nodes);
     }
 }
