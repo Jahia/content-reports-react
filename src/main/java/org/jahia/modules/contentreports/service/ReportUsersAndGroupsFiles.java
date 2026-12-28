@@ -170,18 +170,39 @@ public final class ReportUsersAndGroupsFiles {
     }
 
     /**
-     * Removes the inherited rights of the folder. The caller saves the session.
+     * Leaves the folder and its content without any right of their own or inherited: the page gives the access.
+     * The caller saves the session.
      *
-     * @return false when the folder was already closed
+     * @return false when nothing had to change
      */
     static boolean close(JCRNodeWrapper folder) throws RepositoryException {
+        final boolean isEntryRemoved = removeEntries(folder);
+        // Removing the last entry also removes the inheritance setting: it comes after
         if (folder.getAclInheritanceBreak()) {
-            return false;
+            return isEntryRemoved;
         }
         if (!folder.setAclInheritanceBreak(true)) {
             throw new RepositoryException("Unable to set the rights of the report folder");
         }
         return true;
+    }
+
+    private static boolean removeEntries(JCRNodeWrapper folder) throws RepositoryException {
+        final List<JCRNodeWrapper> owners = new ArrayList<>();
+        final NodeIterator rights = query(folder.getSession(), String.format(
+                "SELECT * FROM [jnt:acl] AS a WHERE ISDESCENDANTNODE(a, '%s')", JCRContentUtils.sqlEncode(folder.getPath())));
+        while (rights.hasNext()) {
+            final JCRNodeWrapper acl = (JCRNodeWrapper) rights.nextNode();
+            if (acl.hasNodes()) {
+                owners.add((JCRNodeWrapper) acl.getParent());
+            }
+        }
+        for (JCRNodeWrapper owner : owners) {
+            if (!owner.revokeAllRoles()) {
+                throw new RepositoryException("Unable to set the rights of " + owner.getPath());
+            }
+        }
+        return !owners.isEmpty();
     }
 
     private static Optional<JCRNodeWrapper> find(JCRSessionWrapper session, String path) throws RepositoryException {
