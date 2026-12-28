@@ -9,6 +9,7 @@ import javax.jcr.NodeIterator;
 import javax.jcr.RepositoryException;
 import javax.jcr.Value;
 import javax.jcr.query.Query;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -35,10 +36,16 @@ class AccessEntryReader {
     static final class Result {
         private final List<AccessEntry> entries;
         private final int unreadable;
+        private final Instant readAt;
 
-        private Result(List<AccessEntry> entries, int unreadable) {
+        private Result(List<AccessEntry> entries, int unreadable, Instant readAt) {
             this.entries = Collections.unmodifiableList(entries);
             this.unreadable = unreadable;
+            this.readAt = readAt;
+        }
+
+        Instant getReadAt() {
+            return readAt;
         }
 
         List<AccessEntry> getEntries() {
@@ -51,6 +58,7 @@ class AccessEntryReader {
     }
 
     Result read() throws RepositoryException {
+        final Instant readAt = Instant.now();
         final Map<List<Object>, Set<String>> workspacesByEntry = new LinkedHashMap<>();
         int unreadable = 0;
         for (String workspace : WORKSPACES) {
@@ -62,7 +70,7 @@ class AccessEntryReader {
         final List<AccessEntry> entries = new ArrayList<>(workspacesByEntry.size());
         workspacesByEntry.forEach((key, workspaces) -> entries.add(new AccessEntry(
                 (String) key.get(0), (String) key.get(1), (Boolean) key.get(2), (String) key.get(3), workspaces)));
-        return new Result(entries, unreadable);
+        return new Result(entries, unreadable, readAt);
     }
 
     private static int readWorkspace(NodeIterator nodes, String workspace, Map<List<Object>, Set<String>> workspacesByEntry) {

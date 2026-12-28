@@ -4,6 +4,7 @@ import org.jahia.modules.contentreports.accessreview.RoleHolder.Kind;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -14,6 +15,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -239,12 +241,22 @@ class RoleReviewTest {
         assertEquals(new java.util.TreeSet<>(Arrays.asList(BOB, ROOT)), review().getUsersWithARole());
     }
 
+    @Test
+    void knowsThePathsOfTheUsers() {
+        directory.users.add(BOB);
+
+        assertTrue(review().isUser(BOB));
+        for (String path : Arrays.asList("/users/gone", EDITORS, "/sites/one/home", "bob", "", null)) {
+            assertFalse(review().isUser(path), path);
+        }
+    }
+
     private void grant(String nodePath, String principal, String role) {
         entries.add(new AccessEntry(nodePath, principal, true, role, Collections.singleton("default")));
     }
 
     private RoleReview review() {
-        return new RoleReview(entries, 0, directory);
+        return new RoleReview(entries, 0, Instant.EPOCH, directory);
     }
 
     private List<String> rolesOf(String userPath) {
@@ -282,6 +294,11 @@ class RoleReviewTest {
         public Optional<String> findGroup(String name, String siteKey) {
             final String path = (siteKey == null ? "" : "/sites/" + siteKey) + "/groups/" + name;
             return groups.containsKey(path) ? Optional.of(path) : Optional.empty();
+        }
+
+        @Override
+        public boolean isUser(String userPath) {
+            return users.contains(userPath);
         }
 
         @Override

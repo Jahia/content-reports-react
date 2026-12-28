@@ -41,6 +41,11 @@ class JahiaPrincipalDirectory implements PrincipalDirectory {
     }
 
     @Override
+    public boolean isUser(String userPath) {
+        return users.lookupUserByPath(userPath, session) != null;
+    }
+
+    @Override
     public List<String> getGroupsOf(String userPath) {
         return groups.getMembershipByPath(userPath).stream().distinct().collect(Collectors.toList());
     }

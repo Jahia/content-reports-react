@@ -5,6 +5,7 @@ import org.jahia.modules.contentreports.accessreview.RoleHolder.Kind;
 import org.jahia.services.usermanager.JahiaGroupManagerService;
 import org.jahia.services.usermanager.JahiaUserManagerService;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -55,20 +56,38 @@ public final class RoleReview {
     private final Map<String, List<AccessEntry>> entriesByRole;
     private final AccessEntry fullAdministrator;
     private final int unreadableEntries;
+    private final Instant when;
     private final Map<String, Set<Member>> membersByGroup = new HashMap<>();
     private final Map<List<String>, List<String>> groupPathsByName = new HashMap<>();
     private final SortedSet<String> unreadableGroups = new TreeSet<>();
 
     /**
      * @param unreadableEntries the number of entries that are missing in the list
+     * @param when              the time when the entries were read
      */
-    public RoleReview(Collection<AccessEntry> entries, int unreadableEntries, PrincipalDirectory directory) {
+    public RoleReview(Collection<AccessEntry> entries, int unreadableEntries, Instant when, PrincipalDirectory directory) {
+        this.when = when;
         this.directory = directory;
         this.unreadableEntries = unreadableEntries;
         this.entriesByPrincipal = entries.stream().collect(Collectors.groupingBy(AccessEntry::getPrincipal));
         this.entriesByRole = entries.stream().collect(Collectors.groupingBy(AccessEntry::getRole));
         this.fullAdministrator = new AccessEntry(ROOT_PATH, GROUP_PREFIX + JahiaGroupManagerService.ADMINISTRATORS_GROUPNAME,
                 true, FULL_ADMINISTRATOR, new LinkedHashSet<>(Arrays.asList("default", "live")));
+    }
+
+    /**
+     * @return the time when the entries were read
+     */
+    public Instant getWhen() {
+        return when;
+    }
+
+    /**
+     * @return true when the path is the path of a user that Jahia finds
+     */
+    public boolean isUser(String path) {
+        final Matcher matcher = PRINCIPAL_PATH.matcher(StringUtils.defaultString(path));
+        return matcher.matches() && "users".equals(matcher.group(2)) && directory.isUser(path);
     }
 
     /**

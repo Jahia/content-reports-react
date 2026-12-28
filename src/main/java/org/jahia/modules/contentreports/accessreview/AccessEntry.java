@@ -46,6 +46,13 @@ public final class AccessEntry {
         return granted;
     }
 
+    /**
+     * @return GRANT or DENY, the words of Jahia
+     */
+    public String getAccess() {
+        return granted ? "GRANT" : "DENY";
+    }
+
     public String getRole() {
         return role;
     }

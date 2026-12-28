@@ -21,6 +21,11 @@ public interface PrincipalDirectory {
     Optional<String> findGroup(String name, String siteKey);
 
     /**
+     * @return true when there is a user with this path
+     */
+    boolean isUser(String userPath);
+
+    /**
      * @return the paths of the groups of the user, with the groups that contain these groups
      */
     List<String> getGroupsOf(String userPath);

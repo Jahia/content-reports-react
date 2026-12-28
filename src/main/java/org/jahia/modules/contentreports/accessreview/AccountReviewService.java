@@ -6,6 +6,7 @@ import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
 
 import javax.jcr.RepositoryException;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.HashSet;
@@ -21,6 +22,7 @@ import java.util.stream.Collectors;
 @Component(service = AccountReviewService.class, immediate = true)
 public class AccountReviewService {
 
+    private final RecentValue<AccountReview> recentReview = new RecentValue<>(RoleReviewService.MAX_AGE, Clock.systemUTC());
     private final LoginHistory loginHistory;
     private final RoleReviewService roleReviews;
 
@@ -30,7 +32,19 @@ public class AccountReviewService {
         this.roleReviews = roleReviews;
     }
 
+    /**
+     * The next review reads the accounts, the tokens and the entries again. Without this, they can be one minute old.
+     */
+    public void refresh() {
+        roleReviews.refresh();
+        recentReview.clear();
+    }
+
     public AccountReview review() throws RepositoryException {
+        return recentReview.get(this::read);
+    }
+
+    private AccountReview read() throws RepositoryException {
         final Instant now = Instant.now();
         final Map<String, Instant> lastLogins = loginHistory.getLastLogins();
         final Instant recordingSince = loginHistory.getRecordingSince().orElse(null);
