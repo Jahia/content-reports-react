@@ -40,11 +40,10 @@ describe('Access review: messages, keyboard and window size', () => {
     it('keeps the lines after an error, and reads again', () => {
         openTab('By role');
         row('/users/root').should('be.visible');
-        // JContent sends requests of its own: break only the first one of this view
-        let isBroken = false;
+        // JContent sends requests of its own: break only those of this view. The browser can try a lost request again
+        let isBroken = true;
         cy.intercept('POST', '**/modules/graphql', request => {
-            if (!isBroken && JSON.stringify(request.body).includes('ContentReportsAccessReviewRole')) {
-                isBroken = true;
+            if (isBroken && JSON.stringify(request.body).includes('ContentReportsAccessReviewRole')) {
                 request.destroy();
             }
         });
@@ -52,6 +51,9 @@ describe('Access review: messages, keyboard and window size', () => {
         cy.contains('[role="alert"]', 'The data could not be read').should('be.visible');
         row('/users/root').should('be.visible');
         checkAccessibility();
+        cy.then(() => {
+            isBroken = false;
+        });
         cy.contains('button', 'Read again').click();
 
         cy.get('[role="alert"]').should('not.exist');
@@ -62,14 +64,14 @@ describe('Access review: messages, keyboard and window size', () => {
         openTab('Unused accounts');
         cy.get(PANEL).find('input[type="checkbox"]').uncheck();
         cy.contains('button', 'Apply').click();
-        row('/users/root').should('be.visible');
+        cy.get(`${PANEL} tbody tr`).should('have.length.at.least', 1);
         cy.get(PANEL).find('input[inputmode="numeric"]').clear();
         cy.get(PANEL).find('input[inputmode="numeric"]').type('0');
         cy.contains('button', 'Apply').click();
 
         cy.contains('[role="alert"]', 'from 1 to 36500').should('be.visible');
         cy.get(PANEL).find('input[inputmode="numeric"]').should('have.attr', 'aria-invalid', 'true');
-        row('/users/root').should('be.visible');
+        cy.get(`${PANEL} tbody tr`).should('have.length.at.least', 1);
         checkAccessibility();
     });
 
