@@ -42,7 +42,8 @@
       "expiredContents": "Contenuto scaduto",
       "futureContents": "Contenuto programmato",
       "partialLanguageVisibility": "Visualizzati solo in alcune lingue",
-      "usersGroups": "Report utenti e gruppi"
+      "usersGroups": "Report utenti e gruppi",
+      "accessReview": "Revisione degli accessi"
     },
     "descriptions": {
       "overview": "Ottieni un'istantanea delle metriche chiave del sito selezionato.",
@@ -67,7 +68,8 @@
       "partialLanguageVisibility": "Visualizza le pagine e i contenuti che i redattori hanno disattivato in alcune lingue del sito (Visibilità > Lingue in Content Editor). Page Builder li mostra comunque in tutte le lingue; l'anteprima e il sito live li nascondono nelle lingue indicate come nascoste.",
       "pagesWithoutKeywords": "Identifica le pagine a cui mancano le parole chiave SEO. Questo report ti aiuta a trovare pagine che necessitano di metadati di parole chiave per una migliore ottimizzazione dei motori di ricerca.",
       "pagesWithoutDescription": "Identifica le pagine a cui mancano descrizioni in una o più lingue. Il report mostra il percorso e indica quali lingue hanno descrizioni definite per un migliore SEO e accessibilità.",
-      "usersGroups": "Genera un report CSV di tutti gli utenti Jahia su tutti i siti, incluse le loro appartenenze ai gruppi. I report vengono archiviati nel JCR e possono essere scaricati direttamente da questa pagina."
+      "usersGroups": "Genera un report CSV di tutti gli utenti Jahia su tutti i siti, incluse le loro appartenenze ai gruppi. I report vengono archiviati nel JCR e possono essere scaricati direttamente da questa pagina.",
+      "accessReview": "Mostra chi ha quale ruolo, gli account che nessuno usa e i token API del server."
     },
     "fields": {
       "path": "Percorso",
@@ -371,6 +373,170 @@
         "notFound": "Cartella non trovata",
         "error": "Impossibile caricare il contenuto della cartella",
         "loading": "Caricamento…"
+      }
+    },
+    "accessReview": {
+      "siteTitle": "Revisione degli accessi del sito {{- site}}",
+      "serverTitle": "Revisione degli accessi del server",
+      "siteDescription": "Mostra chi ha quale ruolo su questo sito, con gli account e i token API degli utenti del sito e degli utenti che hanno un ruolo su di esso. I diritti dati fuori dal sito, come quelli degli amministratori completi, non sono mostrati: sono nella revisione degli accessi del server, nell'amministrazione. Questa pagina non modifica nulla.",
+      "serverDescription": "Mostra chi ha quale ruolo, gli account che nessuno usa e i token API di tutto il server. Questa pagina non modifica nulla.",
+      "tabsLabel": "Viste della revisione degli accessi",
+      "tabs": {
+        "user": "Per utente",
+        "role": "Per ruolo",
+        "tokens": "Token API",
+        "accounts": "Account inutilizzati"
+      },
+      "loading": "Caricamento…",
+      "lines": "Righe da {{from}} a {{to}} di {{total}}",
+      "readAt": "Dati letti il {{- date}}",
+      "refresh": "Rileggi",
+      "export": "Esporta tutte le righe in CSV",
+      "pages": "Pagine della tabella",
+      "page": "Pagina {{page}} di {{pages}}",
+      "previous": "Pagina precedente",
+      "next": "Pagina successiva",
+      "apply": "Applica",
+      "daysError": "Inserire un numero intero da 1 a {{max}}.",
+      "fullAdministrator": "Amministratore completo (tutti i diritti)",
+      "direct": "Diretto",
+      "never": "Mai",
+      "yes": "Sì",
+      "no": "No",
+      "gaps": {
+        "title": "Questa revisione non è completa.",
+        "entries": "Voci di accesso che non è stato possibile leggere: {{number}}",
+        "tokens": "Token API che non è stato possibile leggere: {{number}}",
+        "logins": "Non è stato possibile registrare un accesso, l'ultima volta il {{- date}}. Alcuni account possono sembrare inutilizzati.",
+        "groups": "Gruppi di cui non è stato possibile leggere i membri: {{- groups}}"
+      },
+      "user": {
+        "search": "Nome utente",
+        "hint": "Inserire il nome o una sua parte. Vengono mostrati i primi 20 utenti.",
+        "find": "Cerca",
+        "found": "Utenti trovati: {{number}}",
+        "notFound": "Nessun utente trovato. Un utente di una directory esterna viene trovato solo se ha un ruolo, un token o un accesso.",
+        "choices": "Utenti trovati",
+        "caption": "Ruoli di {{- user}}",
+        "empty": "Questo utente non ha alcun ruolo.",
+        "required": "Inserire un nome utente o una sua parte.",
+        "many": "Vengono mostrati i primi {{number}} utenti. Inserire una parte più lunga del nome per trovarne altri.",
+        "siteNotFound": "Nessun utente di questo sito trovato. Gli utenti di un sito sono i suoi account e quelli che hanno un ruolo su di esso. Un utente che ha un ruolo solo tramite un gruppo di tutti gli utenti non viene trovato: questi gruppi sono nella vista per ruolo.",
+        "siteEmpty": "Questo utente non ha alcun ruolo su questo sito. I diritti dati fuori dal sito sono nella revisione degli accessi del server."
+      },
+      "role": {
+        "caption": "Chi ha il ruolo {{- role}}",
+        "empty": "Nessuno ha questo ruolo.",
+        "none": "Nessuno ha un ruolo su questo sito."
+      },
+      "tokens": {
+        "days": "Un token è vecchio dopo (giorni)",
+        "only": "Solo i token da verificare",
+        "caption": "Token API personali",
+        "empty": "Nessun token corrisponde.",
+        "noModule": "Il modulo Personal API Tokens non è mai stato installato su questo server: non ci sono token da verificare."
+      },
+      "accounts": {
+        "days": "Un account è inutilizzato dopo (giorni senza accesso)",
+        "only": "Solo gli account inutilizzati",
+        "caption": "Account e il loro ultimo accesso",
+        "empty": "Nessun account corrisponde.",
+        "since": "Gli accessi sono registrati dal {{- date}}. Un account senza accesso viene indicato come inutilizzato solo {{days}} giorni dopo questa data.",
+        "notRecording": "La registrazione degli accessi non è iniziata: vedere il log del server.",
+        "limits": "HTTP Basic, i token API, CAS e SPNEGO non vengono registrati come accessi: verificare prima di bloccare un account.",
+        "missing": "Utenti e gruppi che Jahia non trova: {{number}}",
+        "missingHint": "Hanno ancora un ruolo, un token o un accesso registrato. Sono stati eliminati, o la loro directory non risponde: verificare prima di rimuovere i loro diritti. I membri di un gruppo non trovato non sono in questo elenco.",
+        "noLogin": "Nessuno registrato"
+      },
+      "columns": {
+        "role": "Ruolo",
+        "access": "Accesso",
+        "nodePath": "Dove",
+        "groupPath": "Tramite il gruppo",
+        "workspaces": "Area di lavoro",
+        "holder": "Chi",
+        "kind": "Tipo",
+        "owner": "Proprietario",
+        "name": "Nome",
+        "state": "Stato",
+        "issues": "Da verificare",
+        "created": "Creazione",
+        "expiration": "Scadenza",
+        "scopes": "Ambiti",
+        "user": "Utente",
+        "use": "Utilizzo",
+        "lastLogin": "Ultimo accesso",
+        "locked": "Bloccato",
+        "external": "Directory esterna",
+        "activeTokens": "Token API attivi"
+      },
+      "access": {
+        "GRANT": "Concesso",
+        "DENY": "Negato"
+      },
+      "workspaces": {
+        "default": "Modifica",
+        "live": "Live"
+      },
+      "kinds": {
+        "USER": "Utente",
+        "VISITORS": "Tutti, visitatori compresi",
+        "ALL_USERS": "Tutti gli utenti connessi",
+        "SITE_USERS": "Tutti gli utenti del sito",
+        "EMPTY_GROUP": "Gruppo senza membri",
+        "UNREADABLE_GROUP": "Gruppo che non può essere letto",
+        "MISSING": "Utente o gruppo che non esiste",
+        "ALL_PRIVILEGED": "Tutti gli utenti del server che hanno un ruolo di modifica o di amministrazione"
+      },
+      "states": {
+        "ACTIVE": "Attivo",
+        "EXPIRED": "Scaduto",
+        "DISABLED": "Disattivato"
+      },
+      "issues": {
+        "NO_EXPIRATION": "Non scade mai",
+        "OLD": "Vecchio",
+        "LOCKED_OWNER": "L'account è bloccato"
+      },
+      "uses": {
+        "USED": "Usato",
+        "UNUSED": "Inutilizzato",
+        "UNKNOWN": "Troppo presto per dirlo"
+      },
+      "none": "Nessuno",
+      "error": "Non è stato possibile leggere i dati. Riprovare. Se l'errore rimane, accedere di nuovo o vedere il log del server.",
+      "exporting": "Preparazione del file…",
+      "daysHint": "Un numero intero da 1 a {{max}}.",
+      "glossary": {
+        "title": "Parole di questa pagina",
+        "workspace": {
+          "word": "Area di lavoro",
+          "meaning": "La copia dei contenuti a cui si applica un ruolo. Modifica è la copia che i redattori cambiano. Live è la copia che i visitatori vedono."
+        },
+        "token": {
+          "word": "Token API",
+          "meaning": "Una chiave che un programma usa al posto di nome utente e password. API significa interfaccia di programmazione delle applicazioni."
+        },
+        "scope": {
+          "word": "Ambito",
+          "meaning": "Una parte del server che un token API può usare."
+        },
+        "csv": {
+          "word": "CSV",
+          "meaning": "Valori separati da virgole: un file di testo che i fogli di calcolo aprono."
+        },
+        "basic": {
+          "word": "HTTP Basic",
+          "meaning": "Un modo di inviare nome utente e password con ogni richiesta. Lo usano i programmi."
+        },
+        "cas": {
+          "word": "CAS",
+          "meaning": "Servizio centrale di autenticazione: una sola pagina di accesso per più applicazioni."
+        },
+        "spnego": {
+          "word": "SPNEGO",
+          "meaning": "Un modo di accedere con la sessione del computer, senza pagina di accesso."
+        }
       }
     }
   }

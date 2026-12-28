@@ -30,4 +30,15 @@ public class ContentReportsQueryExtension {
     public static GqlContentReportsUsersGroups contentReportsUsersGroups() {
         return new GqlContentReportsUsersGroups();
     }
+
+    @GraphQLField
+    @GraphQLName("contentReportsAccessReview")
+    @GraphQLDescription("Who has which role, the accounts that nobody uses, and the personal API tokens")
+    // It shows the rights of all users, administrators included: more than the users and groups report
+    @GraphQLRequiresPermission("admin")
+    public static GqlAccessReview contentReportsAccessReview(
+            @GraphQLName("refresh") @GraphQLDescription("True to read the data now. By default, the data can be one minute old") Boolean refresh,
+            @GraphQLName("siteKey") @GraphQLDescription("The site to review: the roles given on its nodes, its accounts and those with a role on it. By default, the whole server") String siteKey) {
+        return GqlAccessReview.create(Boolean.TRUE.equals(refresh), siteKey);
+    }
 }

@@ -42,7 +42,8 @@
       "expiredContents": "Contenus expirés",
       "futureContents": "Contenus programmés",
       "partialLanguageVisibility": "Affichés dans certaines langues seulement",
-      "usersGroups": "Rapport utilisateurs et groupes"
+      "usersGroups": "Rapport utilisateurs et groupes",
+      "accessReview": "Revue des accès"
     },
     "descriptions": {
       "overview": "Obtenez un aperçu instantané des principaux indicateurs du site.",
@@ -67,7 +68,8 @@
       "partialLanguageVisibility": "Afficher les pages et contenus que les contributeurs ont désactivés dans certaines langues du site (Visibilité > Langues dans Content Editor). Page Builder les affiche toujours dans toutes les langues ; la prévisualisation et le site en ligne les masquent dans les langues indiquées comme masquées.",
       "pagesWithoutKeywords": "Identifier les pages auxquelles il manque des mots-clés SEO. Ce rapport vous aide à trouver les pages qui nécessitent des métadonnées de mots-clés pour une meilleure optimisation des moteurs de recherche.",
       "pagesWithoutDescription": "Identifier les pages auxquelles il manque des descriptions dans une ou plusieurs langues. Le rapport affiche le chemin et indique quelles langues ont des descriptions définies pour un meilleur référencement et une meilleure accessibilité.",
-      "usersGroups": "Générez un rapport CSV de tous les utilisateurs Jahia sur tous les sites, avec leurs appartenances aux groupes. Les rapports sont stockés dans le JCR et peuvent être téléchargés directement depuis cette page."
+      "usersGroups": "Générez un rapport CSV de tous les utilisateurs Jahia sur tous les sites, avec leurs appartenances aux groupes. Les rapports sont stockés dans le JCR et peuvent être téléchargés directement depuis cette page.",
+      "accessReview": "Montre qui a quel rôle, les comptes que personne n'utilise et les jetons d'API du serveur."
     },
     "fields": {
       "path": "Chemin",
@@ -371,6 +373,170 @@
         "notFound": "Dossier introuvable",
         "error": "Impossible de charger le contenu du dossier",
         "loading": "Chargement…"
+      }
+    },
+    "accessReview": {
+      "siteTitle": "Revue des accès du site {{- site}}",
+      "serverTitle": "Revue des accès du serveur",
+      "siteDescription": "Montre qui a quel rôle sur ce site, avec les comptes et les jetons d'API des utilisateurs du site et des utilisateurs qui ont un rôle sur ce site. Les droits donnés en dehors du site, comme ceux des administrateurs complets, ne sont pas affichés : ils sont dans la revue des accès du serveur, dans l'administration. Cette page ne modifie rien.",
+      "serverDescription": "Montre qui a quel rôle, les comptes que personne n'utilise et les jetons d'API de tout le serveur. Cette page ne modifie rien.",
+      "tabsLabel": "Vues de la revue des accès",
+      "tabs": {
+        "user": "Par utilisateur",
+        "role": "Par rôle",
+        "tokens": "Jetons d'API",
+        "accounts": "Comptes inutilisés"
+      },
+      "loading": "Chargement…",
+      "lines": "Lignes {{from}} à {{to}} sur {{total}}",
+      "readAt": "Données lues le {{- date}}",
+      "refresh": "Relire",
+      "export": "Exporter toutes les lignes en CSV",
+      "pages": "Pages du tableau",
+      "page": "Page {{page}} sur {{pages}}",
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "apply": "Appliquer",
+      "daysError": "Saisissez un nombre entier de 1 à {{max}}.",
+      "fullAdministrator": "Administrateur complet (tous les droits)",
+      "direct": "Direct",
+      "never": "Jamais",
+      "yes": "Oui",
+      "no": "Non",
+      "gaps": {
+        "title": "Cette revue n'est pas complète.",
+        "entries": "Entrées de droits impossibles à lire : {{number}}",
+        "tokens": "Jetons d'API impossibles à lire : {{number}}",
+        "logins": "Une connexion n'a pas pu être enregistrée, la dernière fois le {{- date}}. Des comptes peuvent sembler inutilisés.",
+        "groups": "Groupes dont les membres sont impossibles à lire : {{- groups}}"
+      },
+      "user": {
+        "search": "Nom d'utilisateur",
+        "hint": "Saisissez le nom ou une partie du nom. Les 20 premiers utilisateurs s'affichent.",
+        "find": "Rechercher",
+        "found": "Utilisateurs trouvés : {{number}}",
+        "notFound": "Aucun utilisateur trouvé. Un utilisateur d'un annuaire externe n'est trouvé que s'il a un rôle, un jeton ou une connexion.",
+        "choices": "Utilisateurs trouvés",
+        "caption": "Rôles de {{- user}}",
+        "empty": "Cet utilisateur n'a aucun rôle.",
+        "required": "Saisissez un nom d'utilisateur ou une partie du nom.",
+        "many": "Les {{number}} premiers utilisateurs sont affichés. Saisissez une plus grande partie du nom pour en trouver d'autres.",
+        "siteNotFound": "Aucun utilisateur de ce site trouvé. Les utilisateurs d'un site sont ses propres comptes et ceux qui ont un rôle sur ce site. Un utilisateur qui n'a un rôle que par un groupe de tous les utilisateurs n'est pas trouvé : ces groupes sont dans la vue par rôle.",
+        "siteEmpty": "Cet utilisateur n'a aucun rôle sur ce site. Les droits donnés en dehors du site sont dans la revue des accès du serveur."
+      },
+      "role": {
+        "caption": "Qui a le rôle {{- role}}",
+        "empty": "Personne n'a ce rôle.",
+        "none": "Personne n'a de rôle sur ce site."
+      },
+      "tokens": {
+        "days": "Un jeton est ancien après (jours)",
+        "only": "Seulement les jetons à vérifier",
+        "caption": "Jetons d'API personnels",
+        "empty": "Aucun jeton ne correspond.",
+        "noModule": "Le module Personal API Tokens n'a jamais été installé sur ce serveur : il n'y a aucun jeton à vérifier."
+      },
+      "accounts": {
+        "days": "Un compte est inutilisé après (jours sans connexion)",
+        "only": "Seulement les comptes inutilisés",
+        "caption": "Comptes et leur dernière connexion",
+        "empty": "Aucun compte ne correspond.",
+        "since": "Les connexions sont enregistrées depuis le {{- date}}. Un compte sans connexion n'est indiqué comme inutilisé que {{days}} jours après cette date.",
+        "notRecording": "L'enregistrement des connexions n'a pas démarré : consultez le journal du serveur.",
+        "limits": "HTTP Basic, les jetons d'API, CAS et SPNEGO ne sont pas enregistrés comme des connexions : vérifiez avant de verrouiller un compte.",
+        "missing": "Utilisateurs et groupes que Jahia ne trouve pas : {{number}}",
+        "missingHint": "Ils ont encore un rôle, un jeton ou une connexion enregistrée. Ils sont supprimés, ou leur annuaire ne répond pas : vérifiez avant de retirer leurs droits. Les membres d'un groupe introuvable ne sont pas dans cette liste.",
+        "noLogin": "Aucune enregistrée"
+      },
+      "columns": {
+        "role": "Rôle",
+        "access": "Accès",
+        "nodePath": "Où",
+        "groupPath": "Par le groupe",
+        "workspaces": "Espace de travail",
+        "holder": "Qui",
+        "kind": "Type",
+        "owner": "Propriétaire",
+        "name": "Nom",
+        "state": "État",
+        "issues": "À vérifier",
+        "created": "Création",
+        "expiration": "Expiration",
+        "scopes": "Portées",
+        "user": "Utilisateur",
+        "use": "Utilisation",
+        "lastLogin": "Dernière connexion",
+        "locked": "Verrouillé",
+        "external": "Annuaire externe",
+        "activeTokens": "Jetons d'API actifs"
+      },
+      "access": {
+        "GRANT": "Accordé",
+        "DENY": "Refusé"
+      },
+      "workspaces": {
+        "default": "Édition",
+        "live": "Live"
+      },
+      "kinds": {
+        "USER": "Utilisateur",
+        "VISITORS": "Tout le monde, visiteurs compris",
+        "ALL_USERS": "Tous les utilisateurs connectés",
+        "SITE_USERS": "Tous les utilisateurs du site",
+        "EMPTY_GROUP": "Groupe sans membre",
+        "UNREADABLE_GROUP": "Groupe impossible à lire",
+        "MISSING": "Utilisateur ou groupe qui n'existe pas",
+        "ALL_PRIVILEGED": "Tous les utilisateurs du serveur qui ont un rôle d'édition ou d'administration"
+      },
+      "states": {
+        "ACTIVE": "Actif",
+        "EXPIRED": "Expiré",
+        "DISABLED": "Désactivé"
+      },
+      "issues": {
+        "NO_EXPIRATION": "N'expire jamais",
+        "OLD": "Ancien",
+        "LOCKED_OWNER": "Le compte est verrouillé"
+      },
+      "uses": {
+        "USED": "Utilisé",
+        "UNUSED": "Inutilisé",
+        "UNKNOWN": "Trop tôt pour le dire"
+      },
+      "none": "Aucun",
+      "error": "Les données n'ont pas pu être lues. Réessayez. Si l'erreur persiste, reconnectez-vous ou consultez le journal du serveur.",
+      "exporting": "Préparation du fichier…",
+      "daysHint": "Un nombre entier de 1 à {{max}}.",
+      "glossary": {
+        "title": "Les mots de cette page",
+        "workspace": {
+          "word": "Espace de travail",
+          "meaning": "La copie du contenu à laquelle un rôle s'applique. Édition est la copie que les rédacteurs modifient. Live est la copie que les visiteurs voient."
+        },
+        "token": {
+          "word": "Jeton d'API",
+          "meaning": "Une clé qu'un programme utilise à la place d'un nom d'utilisateur et d'un mot de passe. API signifie interface de programmation."
+        },
+        "scope": {
+          "word": "Portée",
+          "meaning": "Une partie du serveur qu'un jeton d'API peut utiliser."
+        },
+        "csv": {
+          "word": "CSV",
+          "meaning": "Valeurs séparées par des virgules : un fichier texte que les tableurs ouvrent."
+        },
+        "basic": {
+          "word": "HTTP Basic",
+          "meaning": "Une façon d'envoyer le nom d'utilisateur et le mot de passe à chaque requête. Des programmes l'utilisent."
+        },
+        "cas": {
+          "word": "CAS",
+          "meaning": "Service central d'authentification : une seule page de connexion pour plusieurs applications."
+        },
+        "spnego": {
+          "word": "SPNEGO",
+          "meaning": "Une façon de se connecter avec la session de l'ordinateur, sans page de connexion."
+        }
       }
     }
   }

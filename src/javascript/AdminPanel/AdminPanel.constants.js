@@ -447,6 +447,14 @@ const reports = [
         type: 'usersGroups',
         category: 'usersGroups',
         fields: []
+    },
+    {
+        id: 'accessReview',
+        labelKey: 'menu.accessReview',
+        descriptionKey: 'descriptions.accessReview',
+        type: 'accessReview',
+        category: 'usersGroups',
+        fields: []
     }
 ];
 

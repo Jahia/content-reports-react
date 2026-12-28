@@ -10,6 +10,21 @@ This file starts at the change below. For releases before it, see the
 
 ## [Unreleased]
 
+### Added
+
+- **Access review**, for the server administrators. The page in Content Reports > Users & Groups is about the
+  current site, and the one in Administration > Users and Roles is about the whole server. It shows the
+  roles of a user, the holders of a role, the API tokens to review and the accounts that nobody uses, with
+  a CSV export of each view. It warns when something could not be read. The same data is in GraphQL, in
+  `admin.contentReportsAccessReview`, with `siteKey` for one site. The default limits are in
+  `org.jahia.modules.contentreports.accessreview.cfg`.
+- **Login history**, which the access review needs. The module records the day of the last
+  login of each user, because Jahia does not keep it. The README lists the ways to log in that are
+  recorded: HTTP Basic, personal API tokens, CAS and SPNEGO are not.
+  The history starts when this version starts. The dates are in `/settings/contentReportsLoginHistory`,
+  and the folder does not inherit the rights of its parent. A login is deleted after two years
+  (`loginHistoryMonths`), also the login of a user who is removed.
+
 ## [2.2.1] - 2026-12-28
 
 ### Changed

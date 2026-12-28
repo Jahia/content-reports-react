@@ -43,7 +43,8 @@
       "expiredContents": "Expired content",
       "futureContents": "Scheduled content",
       "partialLanguageVisibility": "Displayed in some languages only",
-      "usersGroups": "Report Users & Groups"
+      "usersGroups": "Report Users & Groups",
+      "accessReview": "Access review"
     },
     "descriptions": {
       "overview": "Get an instant snapshot of the selected site's key metrics.",
@@ -68,7 +69,8 @@
       "partialLanguageVisibility": "View pages and content that editors switched off in some of the site's languages (Visibility > Languages in Content Editor). Page Builder still shows them in every language; preview and the live site leave them out in the languages listed as hidden.",
       "pagesWithoutKeywords": "Identify pages that are missing SEO keywords. This report helps you find pages that need keyword metadata for better search engine optimization.",
       "pagesWithoutDescription": "Identify pages that are missing descriptions in one or more languages. The report displays the path and shows which languages have descriptions defined for better SEO and accessibility.",
-      "usersGroups": "Generate a CSV report of all Jahia users across all sites, including their group memberships. Reports are stored in JCR and can be downloaded directly from this page."
+      "usersGroups": "Generate a CSV report of all Jahia users across all sites, including their group memberships. Reports are stored in JCR and can be downloaded directly from this page.",
+      "accessReview": "Shows who has which role, the accounts that nobody uses and the API tokens of the server."
     },
     "fields": {
       "path": "Path",
@@ -372,6 +374,170 @@
         "notFound": "Folder not found",
         "error": "Failed to load folder contents",
         "loading": "Loading…"
+      }
+    },
+    "accessReview": {
+      "siteTitle": "Access review of the site {{- site}}",
+      "serverTitle": "Access review of the server",
+      "siteDescription": "Shows who has which role on this site, with the accounts and the API tokens of the users of the site and of the users who have a role on it. Rights that are given outside the site, such as those of the full administrators, are not shown: they are in the access review of the server, in the administration. This page changes nothing.",
+      "serverDescription": "Shows who has which role, the accounts that nobody uses and the API tokens of the whole server. This page changes nothing.",
+      "tabsLabel": "Views of the access review",
+      "tabs": {
+        "user": "By user",
+        "role": "By role",
+        "tokens": "API tokens",
+        "accounts": "Unused accounts"
+      },
+      "loading": "Loading…",
+      "lines": "Lines {{from}} to {{to}} of {{total}}",
+      "readAt": "Data read on {{- date}}",
+      "refresh": "Read again",
+      "export": "Export all lines as CSV",
+      "pages": "Pages of the table",
+      "page": "Page {{page}} of {{pages}}",
+      "previous": "Previous page",
+      "next": "Next page",
+      "apply": "Apply",
+      "daysError": "Enter a whole number from 1 to {{max}}.",
+      "fullAdministrator": "Full administrator (all rights)",
+      "direct": "Direct",
+      "never": "Never",
+      "yes": "Yes",
+      "no": "No",
+      "gaps": {
+        "title": "This review is not complete.",
+        "entries": "Access entries that could not be read: {{number}}",
+        "tokens": "API tokens that could not be read: {{number}}",
+        "logins": "A login could not be recorded, last on {{- date}}. Some accounts can look unused.",
+        "groups": "Groups whose members could not be read: {{- groups}}"
+      },
+      "user": {
+        "search": "User name",
+        "hint": "Enter the name or a part of it. The first 20 users are shown.",
+        "find": "Find",
+        "found": "Users found: {{number}}",
+        "notFound": "No user found. A user of an external directory is found only with a role, a token or a login.",
+        "choices": "Users found",
+        "caption": "Roles of {{- user}}",
+        "empty": "This user has no role.",
+        "required": "Enter a user name or a part of it.",
+        "many": "The first {{number}} users are shown. Enter more of the name to find other users.",
+        "siteNotFound": "No user of this site found. The users of a site are its own accounts and those that have a role on it. A user who has a role only through a group of all users is not found: see these groups in the view by role.",
+        "siteEmpty": "This user has no role on this site. Rights that are given outside the site are in the access review of the server."
+      },
+      "role": {
+        "caption": "Who has the role {{- role}}",
+        "empty": "Nobody has this role.",
+        "none": "Nobody has a role on this site."
+      },
+      "tokens": {
+        "days": "A token is old after (days)",
+        "only": "Only the tokens to review",
+        "caption": "Personal API tokens",
+        "empty": "No token matches.",
+        "noModule": "The module Personal API Tokens was never installed on this server: there are no tokens to review."
+      },
+      "accounts": {
+        "days": "An account is unused after (days without login)",
+        "only": "Only the unused accounts",
+        "caption": "Accounts and their last login",
+        "empty": "No account matches.",
+        "since": "Logins are recorded since {{- date}}. An account without login is shown as unused only {{days}} days after this date.",
+        "notRecording": "The recording of logins did not start: see the log of the server.",
+        "limits": "HTTP Basic, API tokens, CAS and SPNEGO are not recorded as logins: check before you lock an account.",
+        "missing": "Users and groups that Jahia does not find: {{number}}",
+        "missingHint": "They still have a role, a token or a recorded login. They are deleted, or their directory does not answer: check before you remove their rights. The members of a missing group are not in this list.",
+        "noLogin": "None recorded"
+      },
+      "columns": {
+        "role": "Role",
+        "access": "Access",
+        "nodePath": "Where",
+        "groupPath": "Through the group",
+        "workspaces": "Workspace",
+        "holder": "Who",
+        "kind": "Type",
+        "owner": "Owner",
+        "name": "Name",
+        "state": "State",
+        "issues": "To review",
+        "created": "Created",
+        "expiration": "Expires",
+        "scopes": "Scopes",
+        "user": "User",
+        "use": "Use",
+        "lastLogin": "Last login",
+        "locked": "Locked",
+        "external": "External directory",
+        "activeTokens": "Active API tokens"
+      },
+      "access": {
+        "GRANT": "Granted",
+        "DENY": "Refused"
+      },
+      "workspaces": {
+        "default": "Edit",
+        "live": "Live"
+      },
+      "kinds": {
+        "USER": "User",
+        "VISITORS": "Everybody, visitors included",
+        "ALL_USERS": "All users who are logged in",
+        "SITE_USERS": "All users of the site",
+        "EMPTY_GROUP": "Group without members",
+        "UNREADABLE_GROUP": "Group that cannot be read",
+        "MISSING": "User or group that does not exist",
+        "ALL_PRIVILEGED": "All users of the server who have an editing or administration role"
+      },
+      "states": {
+        "ACTIVE": "Active",
+        "EXPIRED": "Expired",
+        "DISABLED": "Disabled"
+      },
+      "issues": {
+        "NO_EXPIRATION": "Never expires",
+        "OLD": "Old",
+        "LOCKED_OWNER": "The account is locked"
+      },
+      "uses": {
+        "USED": "Used",
+        "UNUSED": "Unused",
+        "UNKNOWN": "Too early to tell"
+      },
+      "none": "None",
+      "error": "The data could not be read. Try again. If the error stays, log in again or see the log of the server.",
+      "exporting": "Preparing the file…",
+      "daysHint": "A whole number from 1 to {{max}}.",
+      "glossary": {
+        "title": "Words on this page",
+        "workspace": {
+          "word": "Workspace",
+          "meaning": "The copy of the content that a role applies to. Edit is the copy that editors change. Live is the copy that visitors see."
+        },
+        "token": {
+          "word": "API token",
+          "meaning": "A key that a program uses in place of a user name and a password. API means application programming interface."
+        },
+        "scope": {
+          "word": "Scope",
+          "meaning": "A part of the server that an API token can use."
+        },
+        "csv": {
+          "word": "CSV",
+          "meaning": "Comma-separated values: a text file that spreadsheet programs open."
+        },
+        "basic": {
+          "word": "HTTP Basic",
+          "meaning": "A way to send the user name and the password with each request. Programs use it."
+        },
+        "cas": {
+          "word": "CAS",
+          "meaning": "Central Authentication Service: one login page for several applications."
+        },
+        "spnego": {
+          "word": "SPNEGO",
+          "meaning": "A way to log in with the session of the computer, without a login page."
+        }
       }
     }
   }

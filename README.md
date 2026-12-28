@@ -69,6 +69,50 @@ The Content Report React module offers a modern, user-friendly interface for gen
 - A nightly job can also generate the report. It is off by default: set `jahia.contentReports.usersGroups.job.disabled=false` in `jahia.properties` and restart Jahia to use it. It writes to `jahia.contentReports.usersGroups.job.csvRootPath` (default `/sites/systemsite/files`)
 - The reports are in a folder `report-users-and-groups` that has its own rights: only server administrators read it directly. The module sets these rights at each report, and at each start when the folder contains a report. It removes the access entries added to this folder. Use this folder name for the reports only, and keep the names of the files
 
+### 🔎 Access Review
+- **Access review**: Shows who has which role, the accounts that nobody uses and the API tokens, for example for the periodic review of access rights of ISO 27001. It changes nothing. There are two pages:
+
+  | Page | What it covers |
+  |---|---|
+  | **Content Reports > Users & Groups > Access review**, in a site | The roles that are given on the nodes of this site. The accounts and the API tokens are those of the users of the site, and of the users who have a role on it |
+  | **Administration > Users and Roles > Access review** | The whole server, with the full administrators. Use this page for the complete review |
+
+- A right that is given above the site, for example on `/`, also applies on the site. It is on the page of the server only
+- The page of a site shows some groups as one line, and does not count their members as users of the site: `users`, `guest`, `site-users` and `privileged`. The group `privileged` has all users of the server with an editing or administration role. Jahia adds entries for it to each site: the role `privileged` is refused on the site, and granted on its folders `users` and `groups`
+- A user of another site is on the page of a site when the user has a role there, for example through a global group
+- Requires the server permission `admin` (full server administrators), in the page and in GraphQL. The permission `adminUsers` is not enough, because the review shows the rights of all users
+
+  | View | What it shows |
+  |---|---|
+  | By user | Each role of one user: where, directly or through which group, in which workspace, granted or refused |
+  | By role | Everybody who has one role. On the page of the server, the full administrators, who are members of the group `administrators`, are the first choice in the list |
+  | API tokens | The tokens of the module `personal-api-tokens`: owner, state, dates and scopes. A token is "to review" when it never expires, when it is old, or when the account of its owner is locked. The value of a token is never read |
+  | Unused accounts | Each account with its last login, and the users and groups that have a role and that Jahia does not find. An account is "too early to tell" until the login history is long enough |
+
+- Each view has a CSV export of all its lines, with the same filters as the page. The name of the file of a site starts with `access-review-site-<site key>`
+- When something could not be read, the page shows a warning and the name of the CSV file ends with `-incomplete`. Do not use such a review as evidence. In the view of the accounts, the warning also gives the last time when a login could not be recorded
+- A role such as `editor/site-access` comes from an external entry that has no source. Jahia does not create such an entry, so somebody can have written it by hand: check it
+- A token that can use `graphql` and whose owner is a full server administrator can read the review, also when the scope limits the nodes. To prevent it, exclude `graphql.AdminQuery.contentReportsAccessReview` from the scope
+- The data is read when the page opens, and kept in memory for one minute. **Read again** reads it again, at most every 5 seconds. A search that finds no user reads it again too. The page shows the time of the data
+- Users of an external directory (LDAP for example) are in the review when they have a role, a token or a login in the history
+- The default limits are in [the configuration](#access-review-limits). The page can use other limits
+
+### 🔐 Login History
+- The module records the day (UTC) of the last login of each user, without the time. The access review uses it to find the accounts that nobody uses
+- The date comes from the login event of Jahia. An account with no date is not always unused:
+
+  | Way to log in | Recorded |
+  |---|---|
+  | Login form | Yes, if the Jahia property `fireLoginEvent` keeps its default value, `true` |
+  | SAML and OAuth, with the module `jahia-authentication` | Yes |
+  | "Remember me" cookie | Yes on Jahia 8.2.3.12. Older versions can differ |
+  | CAS and SPNEGO valves | No, because these valves do not send the event by default |
+  | HTTP Basic and personal API tokens | No |
+
+- The history starts when the module starts for the first time. It starts again when the module was stopped for more than one day, because the logins of that time are unknown. The accounts are then "too early to tell" until the history is long enough
+- The dates are personal data. They are in `/settings/contentReportsLoginHistory`, in a folder that does not inherit the rights of its parent. At each start, the module removes the access entries that were added to this folder
+- The module deletes a login after two years (`loginHistoryMonths`, 24 months by default), also the login of a user who is removed. See [the configuration](#access-review-limits)
+
 ### ⚙️ System Reports
 - **Locked Content**: All content currently locked by users, showing creator, lock holder, and location
 - **Custom Cache Content**: Content with custom cache expiration settings, showing expiration values to help optimize cache performance
@@ -148,6 +192,18 @@ Reports support various column types:
 - **i18n**: Internationalized property values
 
 ## Configuration
+
+### Access Review Limits
+
+The file `org.jahia.modules.contentreports.accessreview.cfg` in `karaf/etc` holds the default limits of the
+access review. A change applies at once, without a restart. A value that is not a number from 1 to 36500 is
+ignored, with a warning in the log.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `unusedAfterDays` | `90` | An account without login for more than this number of days is unused |
+| `tokenMaxAgeDays` | `365` | An API token that is older than this number of days is old |
+| `loginHistoryMonths` | `24` | The last login of a user is deleted after this number of calendar months: 24 is two years. Use a longer time than `unusedAfterDays` |
 
 ### Custom Reports
 
@@ -236,6 +292,7 @@ content-reports-react/
 │   └── main/
 │       ├── java/            # Java backend
 │       │   └── org/jahia/modules/contentreports/
+│       │       ├── accessreview/ # Roles, accounts and tokens of the access review
 │       │       ├── bean/    # Report implementations
 │       │       ├── graphql/ # GraphQL resolvers
 │       │       └── service/ # Business logic
@@ -244,6 +301,7 @@ content-reports-react/
 │           └── javascript/  # Built assets
 │               ├── apps/    # Webpack output
 │               └── locales/ # i18n files
+├── tests/                   # Browser tests (Cypress)
 ├── package.json
 ├── pom.xml
 └── webpack.config.js
@@ -267,6 +325,18 @@ yarn lint:fix
 
 # Clean build artifacts
 yarn clean
+```
+
+### Browser Tests
+
+The browser tests need a running Jahia with this module, `personal-api-tokens` and the template set
+`dx-base-demo-templates`. They create their own sites and users, and delete them at the end.
+
+```bash
+cd tests
+yarn install
+# Set JAHIA_URL, JAHIA_PROCESSING_URL (the same address) and SUPER_USER_PASSWORD first
+yarn e2e:ci
 ```
 
 ### Adding a New Report
@@ -373,6 +443,44 @@ query {
 }
 ```
 
+### Access review
+
+These fields need the permission `admin` on the root of the repository. Each list has pages of 50 lines by
+default and 500 at most, and the field `csv` gives all lines. `gaps` tells what could not be read.
+With `siteKey`, the answer is about one site, like the page of this site. Without it, it is about the whole
+server. An unknown site gives an error.
+
+```graphql
+query {
+  admin {
+    contentReportsAccessReview(refresh: true, siteKey: "mysite") {
+      roles
+      users(search: "smith")
+      rolesOfUser(userPath: "/users/root") {
+        total
+        rows { role access nodePath groupPath workspaces }
+      }
+      holdersOfRole(role: "editor", limit: 100) {
+        total
+        gaps { complete unreadableEntries unreadableGroups }
+        rows { kind path principal access nodePath groupPath workspaces }
+      }
+      accounts(unusedAfterDays: 90, onlyUnused: true) {
+        total
+        recordingSince
+        rows { path use lastLogin created locked external activeTokens }
+      }
+      apiTokens(maxAgeDays: 365, onlyToReview: true) {
+        total
+        rows { ownerPath name state issues created expiration scopes }
+      }
+    }
+  }
+}
+```
+
+`apiTokens` is `null` when the module `personal-api-tokens` was never installed.
+
 ## Technologies
 
 ### Frontend
@@ -421,6 +529,10 @@ mvn clean install
 **Problem**: Path picker not working
 - Verify Content Editor API is available
 - Check browser console for JavaScript errors
+
+**Problem**: "Access review" is not in the menu
+- The user needs the server permission `admin`, for example with the role `server-administrator` on the root
+- The module must be enabled on the site
 
 ### Debugging
 

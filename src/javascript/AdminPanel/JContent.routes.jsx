@@ -249,6 +249,17 @@ export const registerJContentRoutes = () => {
         render: createReportRender('usersGroups')
     });
 
+    registry.add('adminRoute', 'contentReportReact-users-groups-accessReview', {
+        targets: ['jcontent-contentReportReact-users-groups'],
+        isSelectable: true,
+        label: 'contentReportReact:menu.accessReview',
+        requireModuleInstalledOnSite: MODULE_KEY,
+        // It shows the rights of all users: for the server administrators, like its GraphQL fields
+        requiredPermission: 'admin',
+
+        render: createReportRender('accessReview')
+    });
+
     // === SYSTEM CATEGORY ===
 
     // System category (not selectable)

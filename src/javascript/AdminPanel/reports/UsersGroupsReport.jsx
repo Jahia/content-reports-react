@@ -1,6 +1,5 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import PropTypes from 'prop-types';
-import axios from 'axios';
 import {Button, Loader, Paper, Typography} from '@jahia/moonstone';
 import {useTranslation} from 'react-i18next';
 import {
@@ -10,6 +9,7 @@ import {
     USERS_GROUPS_PROPERTIES_QUERY,
     USERS_GROUPS_STATUS_QUERY
 } from '../../graphql/usersGroupsQueries';
+import {postGraphql, saveAsFile} from './reportClient';
 import UsersGroupsFolderPicker from './UsersGroupsFolderPicker';
 import styles from './UsersGroupsReport.module.scss';
 
@@ -30,17 +30,6 @@ const formatDate = isoString => {
 
 const fileNameFromPath = path => path.split('/').pop();
 
-const saveAsFile = (content, fileName) => {
-    const url = URL.createObjectURL(new Blob([content], {type: 'text/csv;charset=utf-8'}));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-};
-
 const UsersGroupsReport = ({graphqlEndpoint}) => {
     const {t} = useTranslation('contentReportReact');
     const [csvRootPath, setCsvRootPath] = useState(DEFAULT_CSV_ROOT_PATH);
@@ -54,19 +43,7 @@ const UsersGroupsReport = ({graphqlEndpoint}) => {
     const [pickerOpen, setPickerOpen] = useState(false);
     const [error, setError] = useState(null);
 
-    const executeQuery = useCallback(async (query, variables = {}) => {
-        const response = await axios.post(graphqlEndpoint, {query, variables}, {
-            headers: {'Content-Type': 'application/json'},
-            withCredentials: true
-        });
-
-        if (response.data?.errors?.length) {
-            const message = response.data.errors.map(err => err.message).join('\n');
-            throw new Error(message);
-        }
-
-        return response.data.data;
-    }, [graphqlEndpoint]);
+    const executeQuery = useCallback((query, variables) => postGraphql(graphqlEndpoint, query, variables), [graphqlEndpoint]);
 
     const loadProperties = useCallback(async () => {
         setLoadingProperties(true);

@@ -1,0 +1,18 @@
+<nt = 'http://www.jcp.org/jcr/nt/1.0'>
+<jmix = 'http://www.jahia.org/jahia/mix/1.0'>
+<crnt = 'http://www.jahia.org/contentreports/nt/1.0'>
+
+// The last login of each user, for the access review.
+// The folder does not inherit the rights of its parent: only the module reads it.
+[crnt:loginHistory] > nt:base, jmix:nolive, jmix:noImportExport
+ - recordingSince (date)
+ - activeUntil (date)
+ - lastLostLogin (date)
+ + * (crnt:loginBucket)
+
+[crnt:loginBucket] > nt:base, jmix:nolive, jmix:noImportExport
+ + * (crnt:loginRecord)
+
+[crnt:loginRecord] > nt:base, jmix:nolive, jmix:noImportExport
+ - userPath (string) mandatory nofulltext
+ - lastLogin (date) mandatory
