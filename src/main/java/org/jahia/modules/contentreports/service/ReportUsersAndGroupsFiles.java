@@ -23,6 +23,7 @@ import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * The files of the users and groups report. Their folder has its own rights.
@@ -33,7 +34,9 @@ public final class ReportUsersAndGroupsFiles {
     static final String FOLDER_NAME = "report-users-and-groups";
 
     private static final String SITES_ROOT = "/sites/";
-    private static final String FILE_EXTENSION = ".csv";
+    /** The dated folders and the file name that {@link ReportUsersAndGroupsGenerator} writes. */
+    private static final Pattern REPORT_FILE = Pattern.compile(
+            "/" + FOLDER_NAME + "/\\p{Nd}{4}(?:/\\p{Nd}{2}){5}/" + FOLDER_NAME + "-\\p{Nd}{8}-\\p{Nd}{4}(?:\\p{Nd}{2}-\\p{Nd}{3})?\\.csv\\z");
     private static final String TYPE_FILE = "jnt:file";
     private static final String TYPE_FOLDER = "jnt:folder";
     private static final String RIGHTS = "j:acl";
@@ -66,9 +69,8 @@ public final class ReportUsersAndGroupsFiles {
      */
     public static boolean isReportFile(String path) {
         return StringUtils.startsWith(path, SITES_ROOT)
-                && path.contains("/" + FOLDER_NAME + "/")
-                && path.endsWith(FILE_EXTENSION)
-                && !path.contains("/.");
+                && !path.contains("/.")
+                && REPORT_FILE.matcher(path).find();
     }
 
     /**

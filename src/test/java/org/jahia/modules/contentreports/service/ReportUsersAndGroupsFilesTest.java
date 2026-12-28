@@ -46,7 +46,7 @@ import static org.mockito.Mockito.when;
  */
 class ReportUsersAndGroupsFilesTest {
 
-    private static final String REPORT = "/sites/systemsite/files/report-users-and-groups/2026/12/28/r.csv";
+    private static final String REPORT = "/sites/systemsite/files/report-users-and-groups/2026/12/28/17/05/09/report-users-and-groups-20261228-1705.csv";
 
     private final JCRSessionWrapper session = mock(JCRSessionWrapper.class);
     private final JCRSessionWrapper liveSession = mock(JCRSessionWrapper.class);
@@ -74,6 +74,16 @@ class ReportUsersAndGroupsFilesTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {
+            REPORT,
+            "/sites/a/files/report-users-and-groups/2026/12/28/17/05/09/report-users-and-groups-20261228-1705.csv",
+            "/sites/a/files/report-users-and-groups/2026/12/28/17/05/09/report-users-and-groups-20261228-170509-123.csv"
+    })
+    void knowsTheFilesOfTheReport(String path) {
+        assertTrue(ReportUsersAndGroupsFiles.isReportFile(path));
+    }
+
+    @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {
             "/users/root",
@@ -81,6 +91,10 @@ class ReportUsersAndGroupsFilesTest {
             "/settings/report-users-and-groups/x.csv",
             "/sites/a/files/report-users-and-groups/../../other.csv",
             "/sites/a/files/report-users-and-groups/./x.csv",
+            "/sites/a/files/report-users-and-groups/x.csv",
+            "/sites/a/files/report-users-and-groups/2026/12/28/17/05/09/other.csv",
+            "/sites/a/files/report-users-and-groups/2026/12/28/17/05/09/report-users-and-groups-20261228-1705.csv\n",
+            "/sites/a/files/report-users-and-groups/2026/12/28/report-users-and-groups-20261228-1705.csv",
             "/sites/a/files/report-users-and-groups/x.txt",
             "/sites/a/files/report-users-and-groups"})
     void usesReportPaths(String path) throws RepositoryException {
