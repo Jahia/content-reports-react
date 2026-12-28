@@ -140,7 +140,8 @@ public final class ReportUsersAndGroupsFiles {
     }
 
     /**
-     * Gives the report folders of all the sites their own rights, in the two workspaces.
+     * Gives the folders that contain a report their own rights, in all the sites and the two workspaces.
+     * A folder without report gets its rights with its first report.
      *
      * @return the number of folders that changed
      * @throws RepositoryException when a folder cannot be changed. The other folders are changed
@@ -165,7 +166,8 @@ public final class ReportUsersAndGroupsFiles {
         int closed = 0;
         while (nodes.hasNext()) {
             try {
-                if (close((JCRNodeWrapper) nodes.nextNode())) {
+                final JCRNodeWrapper folder = (JCRNodeWrapper) nodes.nextNode();
+                if (hasReport(folder) && close(folder)) {
                     session.save();
                     closed++;
                 }
@@ -207,12 +209,13 @@ public final class ReportUsersAndGroupsFiles {
         });
     }
 
-    /** Reads the nodes one by one: a query can miss a node that was saved a moment ago. */
+    private static boolean hasReport(JCRNodeWrapper folder) throws RepositoryException {
+        return withContent(folder).stream().anyMatch(node -> isReportFile(node.getPath()));
+    }
+
     private static boolean removeEntries(JCRNodeWrapper folder) throws RepositoryException {
         boolean isRemoved = false;
-        final Deque<JCRNodeWrapper> toRead = new ArrayDeque<>(Collections.singleton(folder));
-        while (!toRead.isEmpty()) {
-            final JCRNodeWrapper node = toRead.pop();
+        for (JCRNodeWrapper node : withContent(folder)) {
             if (node.hasNode(RIGHTS) && node.getNode(RIGHTS).hasNodes()) {
                 for (JCRNodeWrapper entry : childrenOf(node.getNode(RIGHTS))) {
                     if (entry.isNodeType(TYPE_EXTERNAL_ENTRY)) {
@@ -224,13 +227,27 @@ public final class ReportUsersAndGroupsFiles {
                 }
                 isRemoved = true;
             }
+        }
+        return isRemoved;
+    }
+
+    /**
+     * The folder and all the nodes in it, without the nodes of the rights.
+     * Reads the nodes one by one: a query can miss a node that was saved a moment ago.
+     */
+    private static List<JCRNodeWrapper> withContent(JCRNodeWrapper folder) throws RepositoryException {
+        final List<JCRNodeWrapper> content = new ArrayList<>();
+        final Deque<JCRNodeWrapper> toRead = new ArrayDeque<>(Collections.singleton(folder));
+        while (!toRead.isEmpty()) {
+            final JCRNodeWrapper node = toRead.pop();
+            content.add(node);
             for (JCRNodeWrapper child : childrenOf(node)) {
                 if (!RIGHTS.equals(child.getName())) {
                     toRead.push(child);
                 }
             }
         }
-        return isRemoved;
+        return content;
     }
 
     private static List<JCRNodeWrapper> childrenOf(JCRNodeWrapper node) throws RepositoryException {

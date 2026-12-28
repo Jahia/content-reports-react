@@ -156,6 +156,10 @@ class ReportUsersAndGroupsFilesTest {
         final JCRNodeWrapper failing = folder();
         when(failing.setAclInheritanceBreak(true)).thenReturn(false);
         final JCRNodeWrapper folder = folder();
+        final JCRNodeWrapper report = folder();
+        when(report.getPath()).thenReturn(REPORT);
+        children(failing, report);
+        children(folder, report);
         found(liveSession, failing, folder);
         found(session);
 
@@ -163,6 +167,22 @@ class ReportUsersAndGroupsFilesTest {
         verify(folder).setAclInheritanceBreak(true);
         verify(liveSession).refresh(false);
         verify(liveSession).save();
+    }
+
+    @Test
+    void keepsAFolderWithoutReportAsItIs() throws RepositoryException {
+        final JCRNodeWrapper folder = folder();
+        final JCRNodeWrapper other = folder();
+        when(other.getPath()).thenReturn("/sites/a/files/report-users-and-groups/other.csv");
+        children(folder, other);
+        rights(folder, true);
+        found(session, folder);
+        found(liveSession);
+
+        assertEquals(0, ReportUsersAndGroupsFiles.closeAll());
+        verify(folder, never()).revokeAllRoles();
+        verify(folder, never()).setAclInheritanceBreak(true);
+        verify(session, never()).save();
     }
 
     @Test

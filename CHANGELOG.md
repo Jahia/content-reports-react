@@ -20,9 +20,9 @@ This file starts at the change below. For releases before it, see the
 - Reports of users and groups are downloaded from the page of the report, with the permission of the
   page. Scripts can read a report with the GraphQL field `admin.contentReportsUsersGroups.fileContent`.
 - The folder `report-users-and-groups` is for the reports only. Its rights are set at each report and at
-  each start of the module, for the folder and its content: server administrators read it directly, and
-  the page gives the reports to the users who have its permission. Access entries added to this folder
-  are removed.
+  each start of the module, for the folder, its content and its published copy: server administrators read
+  it directly, and the page gives the reports to the users who have its permission. Access entries added
+  to this folder are removed. At the start of the module, a folder without report stays as it is.
 - The page of the users and groups report lists, opens and deletes the files that the report writes.
   Other files in the folder stay as they are.
 - The CSV file of the users and groups report opens the same way in all spreadsheet languages. Values
