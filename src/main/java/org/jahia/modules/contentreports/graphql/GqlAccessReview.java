@@ -4,7 +4,6 @@ import graphql.annotations.annotationTypes.GraphQLDescription;
 import graphql.annotations.annotationTypes.GraphQLField;
 import graphql.annotations.annotationTypes.GraphQLName;
 import graphql.annotations.annotationTypes.GraphQLNonNull;
-import org.apache.commons.lang3.StringUtils;
 import org.jahia.modules.contentreports.accessreview.AccessReviewCsv;
 import org.jahia.modules.contentreports.accessreview.AccessReviewSettings;
 import org.jahia.modules.contentreports.accessreview.Account;

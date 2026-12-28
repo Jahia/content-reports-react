@@ -188,45 +188,45 @@ public abstract class GqlAccessReviewPage {
     @GraphQLName("ContentReportsAccessReviewGrant")
     @GraphQLDescription("A role of a user, and how the user gets it")
     public static final class Grant {
-        private final RoleGrant grant;
+        private final RoleGrant source;
 
-        Grant(RoleGrant grant) {
-            this.grant = grant;
+        Grant(RoleGrant source) {
+            this.source = source;
         }
 
         @GraphQLField
         @GraphQLName("role")
         @GraphQLDescription("The name of the role")
         public String getRole() {
-            return grant.getEntry().getRole();
+            return source.getEntry().getRole();
         }
 
         @GraphQLField
         @GraphQLName("access")
         @GraphQLDescription("GRANT or DENY")
         public String getAccess() {
-            return grant.getEntry().getAccess();
+            return source.getEntry().getAccess();
         }
 
         @GraphQLField
         @GraphQLName("nodePath")
         @GraphQLDescription("Where the role is set. It applies below this path too")
         public String getNodePath() {
-            return grant.getEntry().getNodePath();
+            return source.getEntry().getNodePath();
         }
 
         @GraphQLField
         @GraphQLName("groupPath")
         @GraphQLDescription("The group that has the role, or null when the user has it directly")
         public String getGroupPath() {
-            return grant.getGroupPath().orElse(null);
+            return source.getGroupPath().orElse(null);
         }
 
         @GraphQLField
         @GraphQLName("workspaces")
         @GraphQLDescription("default, live or both")
         public List<String> getWorkspaces() {
-            return new ArrayList<>(grant.getEntry().getWorkspaces());
+            return new ArrayList<>(source.getEntry().getWorkspaces());
         }
     }
 
@@ -251,59 +251,59 @@ public abstract class GqlAccessReviewPage {
     @GraphQLName("ContentReportsAccessReviewHolder")
     @GraphQLDescription("Who has a role because of one access control entry")
     public static final class Holder {
-        private final RoleHolder holder;
+        private final RoleHolder source;
 
-        Holder(RoleHolder holder) {
-            this.holder = holder;
+        Holder(RoleHolder source) {
+            this.source = source;
         }
 
         @GraphQLField
         @GraphQLName("kind")
         @GraphQLDescription("USER, VISITORS (everybody), ALL_USERS (all who are logged in), SITE_USERS, ALL_PRIVILEGED (for a site: all users of the server who have an editing or administration role), EMPTY_GROUP, UNREADABLE_GROUP or MISSING (the entry names a user or a group that does not exist)")
         public String getKind() {
-            return holder.getKind().name();
+            return source.getKind().name();
         }
 
         @GraphQLField
         @GraphQLName("path")
         @GraphQLDescription("The path of the user or of the group, or null when it is missing")
         public String getPath() {
-            return holder.getPath();
+            return source.getPath();
         }
 
         @GraphQLField
         @GraphQLName("principal")
         @GraphQLDescription("The name in the entry: u:name for a user, g:name for a group")
         public String getPrincipal() {
-            return holder.getEntry().getPrincipal();
+            return source.getEntry().getPrincipal();
         }
 
         @GraphQLField
         @GraphQLName("access")
         @GraphQLDescription("GRANT or DENY")
         public String getAccess() {
-            return holder.getEntry().getAccess();
+            return source.getEntry().getAccess();
         }
 
         @GraphQLField
         @GraphQLName("nodePath")
         @GraphQLDescription("Where the role is set. It applies below this path too")
         public String getNodePath() {
-            return holder.getEntry().getNodePath();
+            return source.getEntry().getNodePath();
         }
 
         @GraphQLField
         @GraphQLName("groupPath")
         @GraphQLDescription("The group that has the role, or null when the entry names the holder")
         public String getGroupPath() {
-            return holder.getGroupPath().orElse(null);
+            return source.getGroupPath().orElse(null);
         }
 
         @GraphQLField
         @GraphQLName("workspaces")
         @GraphQLDescription("default, live or both")
         public List<String> getWorkspaces() {
-            return new ArrayList<>(holder.getEntry().getWorkspaces());
+            return new ArrayList<>(source.getEntry().getWorkspaces());
         }
     }
 

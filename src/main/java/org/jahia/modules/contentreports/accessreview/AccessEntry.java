@@ -13,7 +13,7 @@ public final class AccessEntry {
 
     private static final String USER_PREFIX = "u:";
     private static final String GROUP_PREFIX = "g:";
-    static final String SITES_PATH = "/sites/";
+    static final String SITES_ROOT = "/sites/";
     private static final String SYSTEM_SITE = "systemsite";
 
     private final String nodePath;
@@ -80,10 +80,10 @@ public final class AccessEntry {
 
     /** A node outside the sites is on no site, not on the system site. */
     static boolean isOnSite(String path, String siteKey) {
-        return (path + "/").startsWith(SITES_PATH + siteKey + "/");
+        return (path + "/").startsWith(SITES_ROOT + siteKey + "/");
     }
 
     static String siteKeyOf(String path) {
-        return path.startsWith(SITES_PATH) ? StringUtils.substringBefore(path.substring(SITES_PATH.length()), "/") : SYSTEM_SITE;
+        return path.startsWith(SITES_ROOT) ? StringUtils.substringBefore(path.substring(SITES_ROOT.length()), "/") : SYSTEM_SITE;
     }
 }

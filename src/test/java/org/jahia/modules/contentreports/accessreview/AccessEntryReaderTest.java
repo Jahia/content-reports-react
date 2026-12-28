@@ -88,10 +88,10 @@ class AccessEntryReaderTest {
         final JCRSessionWrapper editSession = sessionWith(edit);
         final JCRSessionWrapper liveSession = sessionWith(live);
         final JCRTemplate template = mock(JCRTemplate.class);
-        when(template.doExecuteWithSystemSession(isNull(), eq("default"), any())).thenAnswer(call ->
-                ((JCRCallback<?>) call.getArgument(2)).doInJCR(editSession));
-        when(template.doExecuteWithSystemSession(isNull(), eq("live"), any())).thenAnswer(call ->
-                ((JCRCallback<?>) call.getArgument(2)).doInJCR(liveSession));
+        when(template.doExecuteWithSystemSessionAsUser(isNull(), eq("default"), isNull(), any())).thenAnswer(call ->
+                ((JCRCallback<?>) call.getArgument(3)).doInJCR(editSession));
+        when(template.doExecuteWithSystemSessionAsUser(isNull(), eq("live"), isNull(), any())).thenAnswer(call ->
+                ((JCRCallback<?>) call.getArgument(3)).doInJCR(liveSession));
         try (MockedStatic<JCRTemplate> templates = mockStatic(JCRTemplate.class)) {
             templates.when(JCRTemplate::getInstance).thenReturn(template);
             return new AccessEntryReader().read();

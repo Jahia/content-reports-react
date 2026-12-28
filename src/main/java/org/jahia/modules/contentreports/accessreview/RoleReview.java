@@ -7,7 +7,6 @@ import org.jahia.services.usermanager.JahiaUserManagerService;
 
 import javax.jcr.RepositoryException;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -47,9 +46,10 @@ public final class RoleReview {
     private static final String ROOT_PATH = "/";
     private static final String USER_PREFIX = "u:";
     private static final String GROUP_PREFIX = "g:";
-    private static final String ADMINISTRATORS_PATH = "/groups/" + JahiaGroupManagerService.ADMINISTRATORS_GROUPNAME;
+    private static final String GROUPS_ROOT = "/groups/";
+    private static final String ADMINISTRATORS_PATH = GROUPS_ROOT + JahiaGroupManagerService.ADMINISTRATORS_GROUPNAME;
     /** The users who have an editing or administration role on any site. Jahia adds entries for this group to each site. */
-    private static final String PRIVILEGED_PATH = "/groups/" + JahiaGroupManagerService.PRIVILEGED_GROUPNAME;
+    private static final String PRIVILEGED_PATH = GROUPS_ROOT + JahiaGroupManagerService.PRIVILEGED_GROUPNAME;
     private static final Pattern PRINCIPAL_PATH = Pattern.compile("^(?:/sites/([^/]+))?/(users|groups)/(?:.*/)?([^/]+)$");
 
     private static final Pattern SITE_USERS_PATH = Pattern.compile("^/sites/[^/]+/groups/" + JahiaGroupManagerService.SITE_USERS_GROUPNAME + "$");
@@ -238,7 +238,7 @@ public final class RoleReview {
         final String name = entry.getPrincipalName();
         final Optional<Kind> kind = kindOfName(name);
         if (kind.isPresent()) {
-            final String path = kind.get() == Kind.SITE_USERS ? siteUsersPath(entry.getSiteKey()) : "/groups/" + name;
+            final String path = kind.get() == Kind.SITE_USERS ? siteUsersPath(entry.getSiteKey()) : GROUPS_ROOT + name;
             return Stream.of(new RoleHolder(kind.get(), path, entry, null));
         }
         final List<String> paths = entry.isForGroup() ? groupPathsOf(entry) : Collections.emptyList();
@@ -336,7 +336,7 @@ public final class RoleReview {
     }
 
     private static String siteUsersPath(String siteKey) {
-        return "/sites/" + siteKey + "/groups/" + JahiaGroupManagerService.SITE_USERS_GROUPNAME;
+        return AccessEntry.SITES_ROOT + siteKey + GROUPS_ROOT + JahiaGroupManagerService.SITE_USERS_GROUPNAME;
     }
 
     @SafeVarargs

@@ -38,7 +38,7 @@ public class RoleReviewService {
      */
     public boolean isSite(String siteKey) throws RepositoryException {
         return SITE_KEY.matcher(siteKey).matches()
-                && JCRTemplate.getInstance().doExecuteWithSystemSession(session -> session.nodeExists(AccessEntry.SITES_PATH + siteKey));
+                && JCRTemplate.getInstance().doExecuteWithSystemSession(session -> session.nodeExists(AccessEntry.SITES_ROOT + siteKey));
     }
 
     /**

@@ -138,7 +138,7 @@ public class JcrLoginHistory implements LoginHistory {
             query.setLimit(DELETED_AT_ONCE);
             final NodeIterator records = query.execute().getNodes();
             while (records.hasNext()) {
-                ((JCRNodeWrapper) records.nextNode()).remove();
+                records.nextNode().remove();
                 deleted.incrementAndGet();
             }
             if (deleted.get() > 0) {

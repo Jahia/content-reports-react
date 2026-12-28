@@ -70,7 +70,7 @@ class AccessEntryReader {
         final Map<List<Object>, Set<String>> workspacesByEntry = new LinkedHashMap<>();
         final List<String> unreadable = new ArrayList<>();
         for (String workspace : WORKSPACES) {
-            unreadable.addAll(JCRTemplate.getInstance().doExecuteWithSystemSession(null, workspace, session ->
+            unreadable.addAll(JCRTemplate.getInstance().doExecuteWithSystemSessionAsUser(null, workspace, null, session ->
                     readWorkspace(session.getWorkspace().getQueryManager()
                             .createQuery("SELECT * FROM [jnt:ace]", Query.JCR_SQL2).execute().getNodes(), workspace, workspacesByEntry)));
         }
@@ -140,7 +140,7 @@ class AccessEntryReader {
     }
 
     private static boolean isOnSite(String sourcePath, String nodePath) {
-        return !nodePath.startsWith(AccessEntry.SITES_PATH) || AccessEntry.siteKeyOf(nodePath).equals(AccessEntry.siteKeyOf(sourcePath));
+        return !nodePath.startsWith(AccessEntry.SITES_ROOT) || AccessEntry.siteKeyOf(nodePath).equals(AccessEntry.siteKeyOf(sourcePath));
     }
 
     private static boolean gives(Node ace, String principal, String role) throws RepositoryException {

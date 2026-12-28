@@ -20,6 +20,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.Executor;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -139,11 +140,12 @@ class LoginRecorderTest {
 
     @Test
     void writesTheWaitingLoginsBeforeItStops() {
+        final CountDownLatch allWait = new CountDownLatch(1);
         final FakeHistory slow = new FakeHistory() {
             @Override
             public void recordLogin(String userPath, Instant when) throws RepositoryException {
                 try {
-                    Thread.sleep(20);
+                    assertTrue(allWait.await(5, TimeUnit.SECONDS));
                 } catch (InterruptedException e) {
                     throw new RepositoryException(e);
                 }
@@ -156,6 +158,7 @@ class LoginRecorderTest {
         for (int i = 0; i < 20; i++) {
             real.handleEvent(loginOf("/users/u" + i));
         }
+        allWait.countDown();
 
         real.stop();
 
