@@ -22,8 +22,8 @@ This file starts at the change below. For releases before it, see the
   login of each user, because Jahia does not keep it. The README lists the ways to log in that are
   recorded: HTTP Basic, personal API tokens, CAS and SPNEGO are not.
   The history starts when this version starts. The dates are in `/settings/contentReportsLoginHistory`,
-  and the folder does not inherit the rights of its parent. A login is deleted after 730 days
-  (`loginHistoryDays`), also the login of a user who is removed.
+  and the folder does not inherit the rights of its parent. A login is deleted after two years
+  (`loginHistoryMonths`), also the login of a user who is removed.
 
 ## [2.2.1] - 2026-12-28
 

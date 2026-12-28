@@ -18,7 +18,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
@@ -164,7 +163,7 @@ public class LoginRecorder implements EventHandler {
 
     /** Once a day, at the first login. */
     private void deleteOldLogins(Instant now) {
-        final Instant limit = now.minus(settings.getLoginHistoryDays(), ChronoUnit.DAYS);
+        final Instant limit = now.atZone(ZoneOffset.UTC).minusMonths(settings.getLoginHistoryMonths()).toInstant();
         try {
             executor.execute(() -> {
                 try {

@@ -23,7 +23,7 @@ class AccessReviewSettingsTest {
 
         assertEquals(90, settings.getUnusedAfterDays());
         assertEquals(365, settings.getTokenMaxAgeDays());
-        assertEquals(730, settings.getLoginHistoryDays());
+        assertEquals(24, settings.getLoginHistoryMonths());
     }
 
     @Test
@@ -31,12 +31,19 @@ class AccessReviewSettingsTest {
         final Map<String, Object> properties = new HashMap<>();
         properties.put("unusedAfterDays", " 30 ");
         properties.put("tokenMaxAgeDays", "180");
-        properties.put("loginHistoryDays", "400");
+        properties.put("loginHistoryMonths", "12");
         settings.configure(properties);
 
         assertEquals(30, settings.getUnusedAfterDays());
         assertEquals(180, settings.getTokenMaxAgeDays());
-        assertEquals(400, settings.getLoginHistoryDays());
+        assertEquals(12, settings.getLoginHistoryMonths());
+    }
+
+    @Test
+    void ignoresAWrongNumberOfMonths() {
+        settings.configure(Collections.singletonMap("loginHistoryMonths", "1201"));
+
+        assertEquals(24, settings.getLoginHistoryMonths());
     }
 
     @ParameterizedTest

@@ -100,6 +100,15 @@ class LoginRecorderTest {
         assertEquals(Arrays.asList("2024-12-28T10:00:00Z", "2024-12-29T00:00:01Z"), history.deletions);
     }
 
+    /** 730 days are one day short of two years with a 29 February. */
+    @Test
+    void keepsALoginForTwoCalendarYears() {
+        clock.now = Instant.parse("2029-03-01T10:00:00Z");
+        recorder.handleEvent(loginOf(ALICE));
+
+        assertEquals(Collections.singletonList("2027-03-01T10:00:00Z"), history.deletions);
+    }
+
     @Test
     void ignoresAnEventThatNamesNoUser() {
         recorder.handleEvent(new Event(LoginRecorder.TOPIC_LOGIN, Collections.emptyMap()));

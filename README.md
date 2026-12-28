@@ -111,7 +111,7 @@ The Content Report React module offers a modern, user-friendly interface for gen
 
 - The history starts when the module starts for the first time. It starts again when the module was stopped for more than one day, because the logins of that time are unknown. The accounts are then "too early to tell" until the history is long enough
 - The dates are personal data. They are in `/settings/contentReportsLoginHistory`, in a folder that does not inherit the rights of its parent. At each start, the module removes the access entries that were added to this folder
-- The module deletes a login after `loginHistoryDays` days (730 by default), also the login of a user who is removed. See [the configuration](#access-review-limits)
+- The module deletes a login after two years (`loginHistoryMonths`, 24 months by default), also the login of a user who is removed. See [the configuration](#access-review-limits)
 
 ### ⚙️ System Reports
 - **Locked Content**: All content currently locked by users, showing creator, lock holder, and location
@@ -203,7 +203,7 @@ ignored, with a warning in the log.
 |---|---|---|
 | `unusedAfterDays` | `90` | An account without login for more than this number of days is unused |
 | `tokenMaxAgeDays` | `365` | An API token that is older than this number of days is old |
-| `loginHistoryDays` | `730` | The last login of a user is deleted after this number of days. Use a higher number than `unusedAfterDays` |
+| `loginHistoryMonths` | `24` | The last login of a user is deleted after this number of calendar months: 24 is two years. Use a longer time than `unusedAfterDays` |
 
 ### Custom Reports
 
