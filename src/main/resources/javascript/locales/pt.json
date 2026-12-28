@@ -42,7 +42,8 @@
       "expiredContents": "Conteúdo expirado",
       "futureContents": "Conteúdo agendado",
       "partialLanguageVisibility": "Exibidos apenas em alguns idiomas",
-      "usersGroups": "Relatório de usuários e grupos"
+      "usersGroups": "Relatório de usuários e grupos",
+      "accessReview": "Revisão de acessos"
     },
     "descriptions": {
       "overview": "Obtenha um instantâneo das métricas-chave do site selecionado.",
@@ -67,7 +68,8 @@
       "partialLanguageVisibility": "Ver as páginas e conteúdos que os editores desativaram em alguns idiomas do site (Visibilidade > Idiomas no Content Editor). O Page Builder continua a mostrá-los em todos os idiomas; a pré-visualização e o site publicado ocultam-nos nos idiomas indicados como ocultos.",
       "pagesWithoutKeywords": "Identifique páginas que estão sem palavras-chave de SEO. Este relatório ajuda você a encontrar páginas que precisam de metadados de palavras-chave para uma melhor otimização de mecanismos de busca.",
       "pagesWithoutDescription": "Identifique páginas que estão sem descrições em um ou mais idiomas. O relatório mostra o caminho e indica quais idiomas têm descrições definidas para melhor SEO e acessibilidade.",
-      "usersGroups": "Gere um relatório CSV de todos os usuários Jahia em todos os sites, incluindo suas associações a grupos. Os relatórios são armazenados no JCR e podem ser baixados diretamente desta página."
+      "usersGroups": "Gere um relatório CSV de todos os usuários Jahia em todos os sites, incluindo suas associações a grupos. Os relatórios são armazenados no JCR e podem ser baixados diretamente desta página.",
+      "accessReview": "Mostra quem tem cada função, as contas que ninguém usa e os tokens de API do servidor."
     },
     "fields": {
       "path": "Caminho",
@@ -371,6 +373,125 @@
         "notFound": "Pasta não encontrada",
         "error": "Falha ao carregar o conteúdo da pasta",
         "loading": "Carregando…"
+      }
+    },
+    "accessReview": {
+      "title": "Revisão de acessos",
+      "description": "Mostra quem tem cada função, as contas que ninguém usa e os tokens de API do servidor. Esta página não altera nada.",
+      "tabsLabel": "Vistas da revisão de acessos",
+      "tabs": {
+        "user": "Por utilizador",
+        "role": "Por função",
+        "tokens": "Tokens de API",
+        "accounts": "Contas não utilizadas"
+      },
+      "loading": "A carregar…",
+      "lines": "Linhas {{from}} a {{to}} de {{total}}",
+      "readAt": "Dados lidos em {{- date}}",
+      "refresh": "Ler de novo",
+      "export": "Exportar todas as linhas em CSV",
+      "pages": "Páginas da tabela",
+      "page": "Página {{page}} de {{pages}}",
+      "previous": "Página anterior",
+      "next": "Página seguinte",
+      "apply": "Aplicar",
+      "daysError": "Introduza um número inteiro de 1 a {{max}}.",
+      "fullAdministrator": "Administrador completo (todos os direitos)",
+      "direct": "Direto",
+      "never": "Nunca",
+      "yes": "Sim",
+      "no": "Não",
+      "gaps": {
+        "title": "Esta revisão não está completa.",
+        "entries": "Entradas de acesso que não foi possível ler: {{number}}",
+        "tokens": "Tokens de API que não foi possível ler: {{number}}",
+        "groups": "Grupos cujos membros não foi possível ler: {{- groups}}"
+      },
+      "user": {
+        "search": "Nome de utilizador",
+        "hint": "Introduza o nome ou uma parte. São mostrados os primeiros 20 utilizadores.",
+        "find": "Procurar",
+        "found": "Utilizadores encontrados: {{number}}",
+        "notFound": "Nenhum utilizador encontrado. Um utilizador de um diretório externo só é encontrado se tiver uma função, um token ou um início de sessão.",
+        "choices": "Utilizadores encontrados",
+        "caption": "Funções de {{- user}}",
+        "empty": "Este utilizador não tem nenhuma função."
+      },
+      "role": {
+        "caption": "Quem tem a função {{- role}}",
+        "empty": "Ninguém tem esta função."
+      },
+      "tokens": {
+        "days": "Um token é antigo após (dias)",
+        "only": "Apenas os tokens a verificar",
+        "caption": "Tokens de API pessoais",
+        "empty": "Nenhum token corresponde.",
+        "noModule": "O módulo Personal API Tokens nunca foi instalado neste servidor: não há tokens a verificar."
+      },
+      "accounts": {
+        "days": "Uma conta não é utilizada após (dias sem início de sessão)",
+        "only": "Apenas as contas não utilizadas",
+        "caption": "Contas e o seu último início de sessão",
+        "empty": "Nenhuma conta corresponde.",
+        "since": "Os inícios de sessão são registados desde {{- date}}. Uma conta sem início de sessão só é mostrada como não utilizada {{days}} dias após esta data.",
+        "notRecording": "O registo dos inícios de sessão não começou: consulte o registo do servidor.",
+        "limits": "HTTP Basic, os tokens de API, CAS e SPNEGO não são registados como inícios de sessão: verifique antes de bloquear uma conta.",
+        "missing": "Utilizadores que já não existem: {{number}}",
+        "missingHint": "Ainda têm uma função, um token ou um início de sessão registado. Foram eliminados, ou o seu diretório não responde."
+      },
+      "columns": {
+        "role": "Função",
+        "access": "Acesso",
+        "nodePath": "Onde",
+        "groupPath": "Através do grupo",
+        "workspaces": "Espaço de trabalho",
+        "holder": "Quem",
+        "kind": "Tipo",
+        "owner": "Proprietário",
+        "name": "Nome",
+        "state": "Estado",
+        "issues": "A verificar",
+        "created": "Criação",
+        "expiration": "Expiração",
+        "scopes": "Âmbitos",
+        "user": "Utilizador",
+        "use": "Utilização",
+        "lastLogin": "Último início de sessão",
+        "locked": "Bloqueada",
+        "external": "Diretório externo",
+        "activeTokens": "Tokens de API ativos"
+      },
+      "access": {
+        "GRANT": "Concedido",
+        "DENY": "Recusado"
+      },
+      "workspaces": {
+        "default": "Edição",
+        "live": "Live"
+      },
+      "kinds": {
+        "USER": "Utilizador",
+        "VISITORS": "Todos, incluindo os visitantes",
+        "ALL_USERS": "Todos os utilizadores com sessão iniciada",
+        "SITE_USERS": "Todos os utilizadores do site",
+        "EMPTY_GROUP": "Grupo sem membros",
+        "UNREADABLE_GROUP": "Grupo que não pode ser lido",
+        "MISSING": "Utilizador ou grupo que não existe"
+      },
+      "states": {
+        "ACTIVE": "Ativo",
+        "EXPIRED": "Expirado",
+        "DISABLED": "Desativado"
+      },
+      "issues": {
+        "NO_EXPIRATION": "Nunca expira",
+        "OLD": "Antigo",
+        "LOCKED_OWNER": "A conta está bloqueada"
+      },
+      "uses": {
+        "USED": "Utilizada",
+        "UNUSED": "Não utilizada",
+        "UNKNOWN": "Demasiado cedo para saber"
       }
     }
   }

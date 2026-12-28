@@ -1,0 +1,295 @@
+// Contrast on white and on the light backgrounds: text 7:1 or more, borders of controls 3:1 or more
+$text: #1a2332;
+$quiet: #3d4b63;
+$accent: #003f6b;
+$control-border: #5c6f90;
+$line: #d5dce8;
+$light: #f3f6fb;
+$target: 44px;
+
+@mixin focus {
+    &:focus-visible {
+        outline: 3px solid $accent;
+        outline-offset: 2px;
+    }
+}
+
+@mixin button {
+    border: 2px solid $accent;
+    border-radius: 4px;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+    min-height: $target;
+    min-width: $target;
+    padding: 8px 16px;
+
+    @include focus;
+}
+
+.container {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+    color: $text;
+    font-size: 1rem;
+    line-height: 1.5;
+    padding: 32px;
+
+    p {
+        margin: 0;
+        max-width: 80ch;
+    }
+}
+
+.title {
+    font-size: 1.375rem;
+    font-weight: 700;
+    margin: 0 0 8px;
+}
+
+.description {
+    color: $quiet;
+}
+
+.tabs {
+    border-bottom: 1px solid $control-border;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 24px;
+}
+
+.tab {
+    background: none;
+    border: 0;
+    border-bottom: 4px solid transparent;
+    color: $quiet;
+    cursor: pointer;
+    font: inherit;
+    min-height: $target;
+    padding: 8px 16px;
+
+    @include focus;
+
+    &:hover {
+        background: $light;
+    }
+
+    &[aria-selected='true'] {
+        border-bottom-color: $accent;
+        color: $accent;
+        font-weight: 700;
+    }
+}
+
+.panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 24px;
+}
+
+.toolbar {
+    align-items: flex-end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 8px 0;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    label {
+        font-weight: 600;
+    }
+}
+
+.input {
+    background: #fff;
+    border: 1px solid $control-border;
+    border-radius: 4px;
+    box-sizing: border-box;
+    color: $text;
+    font: inherit;
+    max-width: 100%;
+    min-height: $target;
+    padding: 8px 12px;
+    width: 360px;
+
+    @include focus;
+
+    &[aria-invalid='true'] {
+        border: 2px solid #8a1414;
+    }
+}
+
+.fieldError {
+    color: #8a1414;
+    font-weight: 600;
+}
+
+.hint {
+    color: $quiet;
+    font-size: 0.875rem;
+    max-width: 80ch;
+}
+
+.checkbox {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    gap: 12px;
+    min-height: $target;
+
+    input {
+        accent-color: $accent;
+        height: 24px;
+        width: 24px;
+
+        @include focus;
+    }
+}
+
+.primaryButton {
+    background: $accent;
+    color: #fff;
+
+    @include button;
+
+    &:hover {
+        background: #002c4b;
+    }
+}
+
+.secondaryButton {
+    background: #fff;
+    color: $accent;
+
+    @include button;
+
+    &:hover {
+        background: $light;
+    }
+
+    &[aria-disabled='true'] {
+        background: $light;
+        border: 2px dashed $control-border;
+        color: $quiet;
+        cursor: default;
+    }
+}
+
+.choices {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    list-style: none;
+    margin: 0;
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 4px;
+}
+
+.choice {
+    background: #fff;
+    border: 1px solid $line;
+    border-radius: 4px;
+    color: $accent;
+    cursor: pointer;
+    font: inherit;
+    min-height: $target;
+    overflow-wrap: anywhere;
+    padding: 8px 12px;
+    text-align: left;
+    width: 100%;
+
+    @include focus;
+
+    &:hover {
+        background: $light;
+    }
+
+    &[aria-pressed='true'] {
+        border: 3px solid $accent;
+        font-weight: 700;
+    }
+}
+
+.status {
+    font-weight: 600;
+    min-height: 1.5em;
+}
+
+.info,
+.warning,
+.error {
+    border-left: 6px solid $accent;
+    border-radius: 4px;
+    padding: 12px 16px;
+}
+
+.info {
+    background: #eef5ff;
+}
+
+.warning {
+    background: #fff6e0;
+    border-left-color: #7a4d00;
+}
+
+.error {
+    background: #fdecea;
+    border-left-color: #8a1414;
+    color: #6b0f0f;
+}
+
+.tableRegion {
+    overflow-x: auto;
+
+    @include focus;
+}
+
+.table {
+    border-collapse: collapse;
+    width: 100%;
+
+    caption {
+        font-weight: 700;
+        padding: 8px 0;
+        text-align: left;
+    }
+
+    th,
+    td {
+        border: 1px solid $line;
+        overflow-wrap: anywhere;
+        padding: 10px 12px;
+        text-align: left;
+        vertical-align: top;
+    }
+
+    thead th {
+        background: $light;
+        font-weight: 700;
+        overflow-wrap: normal;
+    }
+
+    tbody th {
+        font-weight: 600;
+        min-width: 200px;
+    }
+}
+
+.details {
+    summary {
+        cursor: pointer;
+        font-weight: 600;
+        min-height: $target;
+
+        @include focus;
+    }
+}

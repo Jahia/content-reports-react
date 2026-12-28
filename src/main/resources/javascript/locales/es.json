@@ -42,7 +42,8 @@
       "expiredContents": "Contenido caducado",
       "futureContents": "Contenido programado",
       "partialLanguageVisibility": "Mostrados solo en algunos idiomas",
-      "usersGroups": "Informe de usuarios y grupos"
+      "usersGroups": "Informe de usuarios y grupos",
+      "accessReview": "Revisión de accesos"
     },
     "descriptions": {
       "overview": "Obtenga una instantánea de las métricas clave del sitio seleccionado.",
@@ -67,7 +68,8 @@
       "partialLanguageVisibility": "Ver las páginas y contenidos que los editores desactivaron en algunos idiomas del sitio (Visibilidad > Idiomas en Content Editor). Page Builder los sigue mostrando en todos los idiomas; la vista previa y el sitio publicado los ocultan en los idiomas indicados como ocultos.",
       "pagesWithoutKeywords": "Identifique las páginas a las que les faltan palabras clave de SEO. Este informe le ayuda a encontrar páginas que necesitan metadatos de palabras clave para una mejor optimización de motores de búsqueda.",
       "pagesWithoutDescription": "Identifique las páginas a las que les faltan descripciones en uno o más idiomas. El informe muestra la ruta e indica qué idiomas tienen descripciones definidas para un mejor SEO y accesibilidad.",
-      "usersGroups": "Genere un informe CSV de todos los usuarios de Jahia en todos los sitios, incluidas sus pertenencias a grupos. Los informes se almacenan en JCR y se pueden descargar directamente desde esta página."
+      "usersGroups": "Genere un informe CSV de todos los usuarios de Jahia en todos los sitios, incluidas sus pertenencias a grupos. Los informes se almacenan en JCR y se pueden descargar directamente desde esta página.",
+      "accessReview": "Muestra quién tiene cada rol, las cuentas que nadie usa y los tokens de API del servidor."
     },
     "fields": {
       "path": "Ruta",
@@ -371,6 +373,125 @@
         "notFound": "Carpeta no encontrada",
         "error": "No se pudo cargar el contenido de la carpeta",
         "loading": "Cargando…"
+      }
+    },
+    "accessReview": {
+      "title": "Revisión de accesos",
+      "description": "Muestra quién tiene cada rol, las cuentas que nadie usa y los tokens de API del servidor. Esta página no cambia nada.",
+      "tabsLabel": "Vistas de la revisión de accesos",
+      "tabs": {
+        "user": "Por usuario",
+        "role": "Por rol",
+        "tokens": "Tokens de API",
+        "accounts": "Cuentas sin uso"
+      },
+      "loading": "Cargando…",
+      "lines": "Líneas {{from}} a {{to}} de {{total}}",
+      "readAt": "Datos leídos el {{- date}}",
+      "refresh": "Leer de nuevo",
+      "export": "Exportar todas las líneas en CSV",
+      "pages": "Páginas de la tabla",
+      "page": "Página {{page}} de {{pages}}",
+      "previous": "Página anterior",
+      "next": "Página siguiente",
+      "apply": "Aplicar",
+      "daysError": "Introduzca un número entero de 1 a {{max}}.",
+      "fullAdministrator": "Administrador completo (todos los derechos)",
+      "direct": "Directo",
+      "never": "Nunca",
+      "yes": "Sí",
+      "no": "No",
+      "gaps": {
+        "title": "Esta revisión no está completa.",
+        "entries": "Entradas de acceso que no se pudieron leer: {{number}}",
+        "tokens": "Tokens de API que no se pudieron leer: {{number}}",
+        "groups": "Grupos cuyos miembros no se pudieron leer: {{- groups}}"
+      },
+      "user": {
+        "search": "Nombre de usuario",
+        "hint": "Introduzca el nombre o una parte. Se muestran los 20 primeros usuarios.",
+        "find": "Buscar",
+        "found": "Usuarios encontrados: {{number}}",
+        "notFound": "No se encontró ningún usuario. Un usuario de un directorio externo solo se encuentra si tiene un rol, un token o un inicio de sesión.",
+        "choices": "Usuarios encontrados",
+        "caption": "Roles de {{- user}}",
+        "empty": "Este usuario no tiene ningún rol."
+      },
+      "role": {
+        "caption": "Quién tiene el rol {{- role}}",
+        "empty": "Nadie tiene este rol."
+      },
+      "tokens": {
+        "days": "Un token es antiguo después de (días)",
+        "only": "Solo los tokens que hay que revisar",
+        "caption": "Tokens de API personales",
+        "empty": "Ningún token coincide.",
+        "noModule": "El módulo Personal API Tokens nunca se instaló en este servidor: no hay tokens que revisar."
+      },
+      "accounts": {
+        "days": "Una cuenta está sin uso después de (días sin inicio de sesión)",
+        "only": "Solo las cuentas sin uso",
+        "caption": "Cuentas y su último inicio de sesión",
+        "empty": "Ninguna cuenta coincide.",
+        "since": "Los inicios de sesión se registran desde el {{- date}}. Una cuenta sin inicio de sesión solo se muestra como sin uso {{days}} días después de esta fecha.",
+        "notRecording": "El registro de los inicios de sesión no comenzó: consulte el registro del servidor.",
+        "limits": "HTTP Basic, los tokens de API, CAS y SPNEGO no se registran como inicios de sesión: compruébelo antes de bloquear una cuenta.",
+        "missing": "Usuarios que ya no existen: {{number}}",
+        "missingHint": "Todavía tienen un rol, un token o un inicio de sesión registrado. Están eliminados, o su directorio no responde."
+      },
+      "columns": {
+        "role": "Rol",
+        "access": "Acceso",
+        "nodePath": "Dónde",
+        "groupPath": "Por el grupo",
+        "workspaces": "Espacio de trabajo",
+        "holder": "Quién",
+        "kind": "Tipo",
+        "owner": "Propietario",
+        "name": "Nombre",
+        "state": "Estado",
+        "issues": "Para revisar",
+        "created": "Creación",
+        "expiration": "Caducidad",
+        "scopes": "Ámbitos",
+        "user": "Usuario",
+        "use": "Uso",
+        "lastLogin": "Último inicio de sesión",
+        "locked": "Bloqueada",
+        "external": "Directorio externo",
+        "activeTokens": "Tokens de API activos"
+      },
+      "access": {
+        "GRANT": "Concedido",
+        "DENY": "Denegado"
+      },
+      "workspaces": {
+        "default": "Edición",
+        "live": "Live"
+      },
+      "kinds": {
+        "USER": "Usuario",
+        "VISITORS": "Todos, incluidos los visitantes",
+        "ALL_USERS": "Todos los usuarios conectados",
+        "SITE_USERS": "Todos los usuarios del sitio",
+        "EMPTY_GROUP": "Grupo sin miembros",
+        "UNREADABLE_GROUP": "Grupo que no se puede leer",
+        "MISSING": "Usuario o grupo que no existe"
+      },
+      "states": {
+        "ACTIVE": "Activo",
+        "EXPIRED": "Caducado",
+        "DISABLED": "Desactivado"
+      },
+      "issues": {
+        "NO_EXPIRATION": "No caduca nunca",
+        "OLD": "Antiguo",
+        "LOCKED_OWNER": "La cuenta está bloqueada"
+      },
+      "uses": {
+        "USED": "En uso",
+        "UNUSED": "Sin uso",
+        "UNKNOWN": "Demasiado pronto para saberlo"
       }
     }
   }

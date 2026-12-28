@@ -7,6 +7,7 @@ import {buildReportsConfig} from './AdminPanel.constants';
 import ReportResultsTable from './reports/ReportResultsTable';
 import ContentActivityTable from './reports/ContentActivityTable';
 import UsersGroupsReport from './reports/UsersGroupsReport';
+import AccessReview from './reports/accessReview/AccessReview';
 import styles from './AdminPanel.module.scss';
 import {OVERVIEW_QUERY, RAW_REPORT_QUERY, GET_SITE_LANGUAGES_QUERY, GET_ALL_USERS_QUERY} from '../graphql/queries';
 
@@ -14,6 +15,12 @@ const overviewStyles = {
     grid: {display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginTop: '16px'},
     card: {padding: '16px', borderRadius: '6px', background: '#ffffff', border: '1px solid #e1e7f5', boxShadow: '0 1px 2px rgba(0,0,0,0.05)'},
     value: {fontSize: '26px', fontWeight: '700', color: '#0c2f6b', marginTop: '6px'}
+};
+
+// These reports have their own page: the panel gives them no form and no result
+const OWN_PAGES = {
+    usersGroups: UsersGroupsReport,
+    accessReview: AccessReview
 };
 
 const buildInitialFields = (report, context) => {
@@ -691,7 +698,7 @@ const AdminPanel = ({initialReportId}) => {
 
         if (selectedReport.type === 'overview') {
             runOverview();
-        } else if (selectedReport.type !== 'usersGroups') {
+        } else if (!OWN_PAGES[selectedReport.type]) {
             runLegacy();
         }
     }, [fields, runLegacy, runOverview, selectedReport, t]);
@@ -855,7 +862,7 @@ const AdminPanel = ({initialReportId}) => {
     }, [fields, handleFieldChange, openPathPicker, selectedReport?.id, t, getSelectOptions]);
 
     const renderFormFields = () => {
-        if (!selectedReport || selectedReport.type === 'overview' || selectedReport.type === 'usersGroups') {
+        if (!selectedReport || selectedReport.type === 'overview' || OWN_PAGES[selectedReport.type]) {
             return null;
         }
 
@@ -881,6 +888,8 @@ const AdminPanel = ({initialReportId}) => {
         ) : null;
     };
 
+    const OwnPage = OWN_PAGES[selectedReport?.type];
+
     return (
         <>
             <Header
@@ -904,8 +913,8 @@ const AdminPanel = ({initialReportId}) => {
                                         t={t}
                                     />
                                 </form>
-                            ) : selectedReport?.type === 'usersGroups' ? (
-                                <UsersGroupsReport graphqlEndpoint={graphqlEndpoint}/>
+                            ) : OwnPage ? (
+                                <OwnPage graphqlEndpoint={graphqlEndpoint}/>
                             ) : selectedReport ? (
                                 <form className={styles.form} onSubmit={handleSubmit}>
                                     {renderFormFields()}
@@ -917,7 +926,7 @@ const AdminPanel = ({initialReportId}) => {
                             )}
                         </div>
                         <div className={styles.fullWidthResults}>
-                            {selectedReport?.type !== 'overview' && selectedReport?.type !== 'usersGroups' && (
+                            {selectedReport?.type !== 'overview' && !OwnPage && (
                                 <ResultSection error={error} isLoading={loading} result={result} siteKey={siteKey} language={language} report={selectedReport} t={t}/>
                             )}
                         </div>

@@ -42,7 +42,8 @@
       "expiredContents": "Contenuto scaduto",
       "futureContents": "Contenuto programmato",
       "partialLanguageVisibility": "Visualizzati solo in alcune lingue",
-      "usersGroups": "Report utenti e gruppi"
+      "usersGroups": "Report utenti e gruppi",
+      "accessReview": "Revisione degli accessi"
     },
     "descriptions": {
       "overview": "Ottieni un'istantanea delle metriche chiave del sito selezionato.",
@@ -67,7 +68,8 @@
       "partialLanguageVisibility": "Visualizza le pagine e i contenuti che i redattori hanno disattivato in alcune lingue del sito (Visibilità > Lingue in Content Editor). Page Builder li mostra comunque in tutte le lingue; l'anteprima e il sito live li nascondono nelle lingue indicate come nascoste.",
       "pagesWithoutKeywords": "Identifica le pagine a cui mancano le parole chiave SEO. Questo report ti aiuta a trovare pagine che necessitano di metadati di parole chiave per una migliore ottimizzazione dei motori di ricerca.",
       "pagesWithoutDescription": "Identifica le pagine a cui mancano descrizioni in una o più lingue. Il report mostra il percorso e indica quali lingue hanno descrizioni definite per un migliore SEO e accessibilità.",
-      "usersGroups": "Genera un report CSV di tutti gli utenti Jahia su tutti i siti, incluse le loro appartenenze ai gruppi. I report vengono archiviati nel JCR e possono essere scaricati direttamente da questa pagina."
+      "usersGroups": "Genera un report CSV di tutti gli utenti Jahia su tutti i siti, incluse le loro appartenenze ai gruppi. I report vengono archiviati nel JCR e possono essere scaricati direttamente da questa pagina.",
+      "accessReview": "Mostra chi ha quale ruolo, gli account che nessuno usa e i token API del server."
     },
     "fields": {
       "path": "Percorso",
@@ -371,6 +373,125 @@
         "notFound": "Cartella non trovata",
         "error": "Impossibile caricare il contenuto della cartella",
         "loading": "Caricamento…"
+      }
+    },
+    "accessReview": {
+      "title": "Revisione degli accessi",
+      "description": "Mostra chi ha quale ruolo, gli account che nessuno usa e i token API del server. Questa pagina non modifica nulla.",
+      "tabsLabel": "Viste della revisione degli accessi",
+      "tabs": {
+        "user": "Per utente",
+        "role": "Per ruolo",
+        "tokens": "Token API",
+        "accounts": "Account inutilizzati"
+      },
+      "loading": "Caricamento…",
+      "lines": "Righe da {{from}} a {{to}} di {{total}}",
+      "readAt": "Dati letti il {{- date}}",
+      "refresh": "Rileggi",
+      "export": "Esporta tutte le righe in CSV",
+      "pages": "Pagine della tabella",
+      "page": "Pagina {{page}} di {{pages}}",
+      "previous": "Pagina precedente",
+      "next": "Pagina successiva",
+      "apply": "Applica",
+      "daysError": "Inserire un numero intero da 1 a {{max}}.",
+      "fullAdministrator": "Amministratore completo (tutti i diritti)",
+      "direct": "Diretto",
+      "never": "Mai",
+      "yes": "Sì",
+      "no": "No",
+      "gaps": {
+        "title": "Questa revisione non è completa.",
+        "entries": "Voci di accesso che non è stato possibile leggere: {{number}}",
+        "tokens": "Token API che non è stato possibile leggere: {{number}}",
+        "groups": "Gruppi di cui non è stato possibile leggere i membri: {{- groups}}"
+      },
+      "user": {
+        "search": "Nome utente",
+        "hint": "Inserire il nome o una sua parte. Vengono mostrati i primi 20 utenti.",
+        "find": "Cerca",
+        "found": "Utenti trovati: {{number}}",
+        "notFound": "Nessun utente trovato. Un utente di una directory esterna viene trovato solo se ha un ruolo, un token o un accesso.",
+        "choices": "Utenti trovati",
+        "caption": "Ruoli di {{- user}}",
+        "empty": "Questo utente non ha alcun ruolo."
+      },
+      "role": {
+        "caption": "Chi ha il ruolo {{- role}}",
+        "empty": "Nessuno ha questo ruolo."
+      },
+      "tokens": {
+        "days": "Un token è vecchio dopo (giorni)",
+        "only": "Solo i token da verificare",
+        "caption": "Token API personali",
+        "empty": "Nessun token corrisponde.",
+        "noModule": "Il modulo Personal API Tokens non è mai stato installato su questo server: non ci sono token da verificare."
+      },
+      "accounts": {
+        "days": "Un account è inutilizzato dopo (giorni senza accesso)",
+        "only": "Solo gli account inutilizzati",
+        "caption": "Account e il loro ultimo accesso",
+        "empty": "Nessun account corrisponde.",
+        "since": "Gli accessi sono registrati dal {{- date}}. Un account senza accesso viene indicato come inutilizzato solo {{days}} giorni dopo questa data.",
+        "notRecording": "La registrazione degli accessi non è iniziata: vedere il log del server.",
+        "limits": "HTTP Basic, i token API, CAS e SPNEGO non vengono registrati come accessi: verificare prima di bloccare un account.",
+        "missing": "Utenti che non esistono più: {{number}}",
+        "missingHint": "Hanno ancora un ruolo, un token o un accesso registrato. Sono stati eliminati, o la loro directory non risponde."
+      },
+      "columns": {
+        "role": "Ruolo",
+        "access": "Accesso",
+        "nodePath": "Dove",
+        "groupPath": "Tramite il gruppo",
+        "workspaces": "Area di lavoro",
+        "holder": "Chi",
+        "kind": "Tipo",
+        "owner": "Proprietario",
+        "name": "Nome",
+        "state": "Stato",
+        "issues": "Da verificare",
+        "created": "Creazione",
+        "expiration": "Scadenza",
+        "scopes": "Ambiti",
+        "user": "Utente",
+        "use": "Utilizzo",
+        "lastLogin": "Ultimo accesso",
+        "locked": "Bloccato",
+        "external": "Directory esterna",
+        "activeTokens": "Token API attivi"
+      },
+      "access": {
+        "GRANT": "Concesso",
+        "DENY": "Negato"
+      },
+      "workspaces": {
+        "default": "Modifica",
+        "live": "Live"
+      },
+      "kinds": {
+        "USER": "Utente",
+        "VISITORS": "Tutti, visitatori compresi",
+        "ALL_USERS": "Tutti gli utenti connessi",
+        "SITE_USERS": "Tutti gli utenti del sito",
+        "EMPTY_GROUP": "Gruppo senza membri",
+        "UNREADABLE_GROUP": "Gruppo che non può essere letto",
+        "MISSING": "Utente o gruppo che non esiste"
+      },
+      "states": {
+        "ACTIVE": "Attivo",
+        "EXPIRED": "Scaduto",
+        "DISABLED": "Disattivato"
+      },
+      "issues": {
+        "NO_EXPIRATION": "Non scade mai",
+        "OLD": "Vecchio",
+        "LOCKED_OWNER": "L'account è bloccato"
+      },
+      "uses": {
+        "USED": "Usato",
+        "UNUSED": "Inutilizzato",
+        "UNKNOWN": "Troppo presto per dirlo"
       }
     }
   }

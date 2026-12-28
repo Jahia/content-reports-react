@@ -42,7 +42,8 @@
       "expiredContents": "Abgelaufener Inhalt",
       "futureContents": "Geplanter Inhalt",
       "partialLanguageVisibility": "Nur in einigen Sprachen angezeigt",
-      "usersGroups": "Benutzer- und Gruppenbericht"
+      "usersGroups": "Benutzer- und Gruppenbericht",
+      "accessReview": "Zugriffsprüfung"
     },
     "descriptions": {
       "overview": "Erhalten Sie einen sofortigen Überblick über die wichtigsten Kennzahlen der ausgewählten Seite.",
@@ -67,7 +68,8 @@
       "partialLanguageVisibility": "Seiten und Inhalte anzeigen, die Redakteure in einigen Sprachen der Site deaktiviert haben (Sichtbarkeit > Sprachen im Content Editor). Page Builder zeigt sie weiterhin in allen Sprachen; die Vorschau und die Live-Site blenden sie in den als ausgeblendet aufgeführten Sprachen aus.",
       "pagesWithoutKeywords": "Seiten identifizieren, denen SEO-Schlüsselwörter fehlen. Dieser Bericht hilft Ihnen, Seiten zu finden, die Schlüsselwort-Metadaten für eine bessere Suchmaschinenoptimierung benötigen.",
       "pagesWithoutDescription": "Seiten identifizieren, denen Beschreibungen in einer oder mehreren Sprachen fehlen. Der Bericht zeigt den Pfad und gibt an, welche Sprachen Beschreibungen für bessere SEO und Barrierefreiheit definiert haben.",
-      "usersGroups": "Erstellen Sie einen CSV-Bericht aller Jahia-Benutzer über alle Sites hinweg einschließlich ihrer Gruppenmitgliedschaften. Berichte werden im JCR gespeichert und können direkt von dieser Seite heruntergeladen werden."
+      "usersGroups": "Erstellen Sie einen CSV-Bericht aller Jahia-Benutzer über alle Sites hinweg einschließlich ihrer Gruppenmitgliedschaften. Berichte werden im JCR gespeichert und können direkt von dieser Seite heruntergeladen werden.",
+      "accessReview": "Zeigt, wer welche Rolle hat, die Konten, die niemand benutzt, und die API-Token des Servers."
     },
     "fields": {
       "path": "Pfad",
@@ -371,6 +373,125 @@
         "notFound": "Ordner nicht gefunden",
         "error": "Ordnerinhalt konnte nicht geladen werden",
         "loading": "Wird geladen…"
+      }
+    },
+    "accessReview": {
+      "title": "Zugriffsprüfung",
+      "description": "Zeigt, wer welche Rolle hat, die Konten, die niemand benutzt, und die API-Token des Servers. Diese Seite ändert nichts.",
+      "tabsLabel": "Ansichten der Zugriffsprüfung",
+      "tabs": {
+        "user": "Nach Benutzer",
+        "role": "Nach Rolle",
+        "tokens": "API-Token",
+        "accounts": "Unbenutzte Konten"
+      },
+      "loading": "Wird geladen…",
+      "lines": "Zeilen {{from}} bis {{to}} von {{total}}",
+      "readAt": "Daten gelesen am {{- date}}",
+      "refresh": "Neu lesen",
+      "export": "Alle Zeilen als CSV exportieren",
+      "pages": "Seiten der Tabelle",
+      "page": "Seite {{page}} von {{pages}}",
+      "previous": "Vorherige Seite",
+      "next": "Nächste Seite",
+      "apply": "Anwenden",
+      "daysError": "Geben Sie eine ganze Zahl von 1 bis {{max}} ein.",
+      "fullAdministrator": "Vollständiger Administrator (alle Rechte)",
+      "direct": "Direkt",
+      "never": "Nie",
+      "yes": "Ja",
+      "no": "Nein",
+      "gaps": {
+        "title": "Diese Prüfung ist nicht vollständig.",
+        "entries": "Zugriffseinträge, die nicht gelesen werden konnten: {{number}}",
+        "tokens": "API-Token, die nicht gelesen werden konnten: {{number}}",
+        "groups": "Gruppen, deren Mitglieder nicht gelesen werden konnten: {{- groups}}"
+      },
+      "user": {
+        "search": "Benutzername",
+        "hint": "Geben Sie den Namen oder einen Teil davon ein. Die ersten 20 Benutzer werden angezeigt.",
+        "find": "Suchen",
+        "found": "Gefundene Benutzer: {{number}}",
+        "notFound": "Kein Benutzer gefunden. Ein Benutzer eines externen Verzeichnisses wird nur mit einer Rolle, einem Token oder einer Anmeldung gefunden.",
+        "choices": "Gefundene Benutzer",
+        "caption": "Rollen von {{- user}}",
+        "empty": "Dieser Benutzer hat keine Rolle."
+      },
+      "role": {
+        "caption": "Wer die Rolle {{- role}} hat",
+        "empty": "Niemand hat diese Rolle."
+      },
+      "tokens": {
+        "days": "Ein Token ist alt nach (Tagen)",
+        "only": "Nur die Token, die zu prüfen sind",
+        "caption": "Persönliche API-Token",
+        "empty": "Kein Token passt.",
+        "noModule": "Das Modul Personal API Tokens wurde auf diesem Server nie installiert: Es gibt keine Token zu prüfen."
+      },
+      "accounts": {
+        "days": "Ein Konto ist unbenutzt nach (Tagen ohne Anmeldung)",
+        "only": "Nur die unbenutzten Konten",
+        "caption": "Konten und ihre letzte Anmeldung",
+        "empty": "Kein Konto passt.",
+        "since": "Anmeldungen werden seit dem {{- date}} aufgezeichnet. Ein Konto ohne Anmeldung gilt erst {{days}} Tage nach diesem Datum als unbenutzt.",
+        "notRecording": "Die Aufzeichnung der Anmeldungen wurde nicht gestartet: Siehe das Protokoll des Servers.",
+        "limits": "HTTP Basic, API-Token, CAS und SPNEGO werden nicht als Anmeldung aufgezeichnet: Prüfen Sie dies, bevor Sie ein Konto sperren.",
+        "missing": "Benutzer, die nicht mehr existieren: {{number}}",
+        "missingHint": "Sie haben noch eine Rolle, einen Token oder eine aufgezeichnete Anmeldung. Sie sind gelöscht, oder ihr Verzeichnis antwortet nicht."
+      },
+      "columns": {
+        "role": "Rolle",
+        "access": "Zugriff",
+        "nodePath": "Wo",
+        "groupPath": "Über die Gruppe",
+        "workspaces": "Arbeitsbereich",
+        "holder": "Wer",
+        "kind": "Typ",
+        "owner": "Besitzer",
+        "name": "Name",
+        "state": "Status",
+        "issues": "Zu prüfen",
+        "created": "Erstellt",
+        "expiration": "Läuft ab",
+        "scopes": "Geltungsbereiche",
+        "user": "Benutzer",
+        "use": "Nutzung",
+        "lastLogin": "Letzte Anmeldung",
+        "locked": "Gesperrt",
+        "external": "Externes Verzeichnis",
+        "activeTokens": "Aktive API-Token"
+      },
+      "access": {
+        "GRANT": "Erteilt",
+        "DENY": "Verweigert"
+      },
+      "workspaces": {
+        "default": "Bearbeitung",
+        "live": "Live"
+      },
+      "kinds": {
+        "USER": "Benutzer",
+        "VISITORS": "Alle, auch Besucher",
+        "ALL_USERS": "Alle angemeldeten Benutzer",
+        "SITE_USERS": "Alle Benutzer der Website",
+        "EMPTY_GROUP": "Gruppe ohne Mitglieder",
+        "UNREADABLE_GROUP": "Gruppe, die nicht gelesen werden kann",
+        "MISSING": "Benutzer oder Gruppe, die nicht existiert"
+      },
+      "states": {
+        "ACTIVE": "Aktiv",
+        "EXPIRED": "Abgelaufen",
+        "DISABLED": "Deaktiviert"
+      },
+      "issues": {
+        "NO_EXPIRATION": "Läuft nie ab",
+        "OLD": "Alt",
+        "LOCKED_OWNER": "Das Konto ist gesperrt"
+      },
+      "uses": {
+        "USED": "Benutzt",
+        "UNUSED": "Unbenutzt",
+        "UNKNOWN": "Noch nicht feststellbar"
       }
     }
   }
