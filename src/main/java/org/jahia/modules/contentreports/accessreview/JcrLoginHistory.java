@@ -1,0 +1,157 @@
+package org.jahia.modules.contentreports.accessreview;
+
+import org.apache.commons.codec.digest.DigestUtils;
+import org.jahia.services.content.JCRCallback;
+import org.jahia.services.content.JCRNodeWrapper;
+import org.jahia.services.content.JCRSessionWrapper;
+import org.jahia.services.content.JCRTemplate;
+import org.osgi.service.component.annotations.Component;
+
+import javax.jcr.InvalidItemStateException;
+import javax.jcr.ItemExistsException;
+import javax.jcr.NodeIterator;
+import javax.jcr.RepositoryException;
+import javax.jcr.query.Query;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.Calendar;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TimeZone;
+
+/**
+ * Stores the logins in the JCR, which all the nodes of a cluster share.
+ *
+ * <p>The dates are not on the user nodes, because an external provider such as LDAP can be read-only. The
+ * name of a record is the hash of the path of the user: it is always a valid name, and the records spread
+ * evenly over the buckets.
+ */
+@Component(service = LoginHistory.class, immediate = true)
+public class JcrLoginHistory implements LoginHistory {
+
+    private static final String PARENT_PATH = "/settings";
+    private static final String ROOT_NAME = "contentReportsLoginHistory";
+    private static final String TYPE_ROOT = "crnt:loginHistory";
+    private static final String TYPE_BUCKET = "crnt:loginBucket";
+    private static final String TYPE_RECORD = "crnt:loginRecord";
+    private static final String RECORDING_SINCE = "recordingSince";
+    private static final String USER_PATH = "userPath";
+    private static final String LAST_LOGIN = "lastLogin";
+    private static final int BUCKET_NAME_LENGTH = 2;
+
+    @Override
+    public void start(Instant now) throws RepositoryException {
+        write(session -> {
+            openRoot(session, now);
+            session.save();
+            return null;
+        });
+    }
+
+    @Override
+    public void recordLogin(String userPath, Instant when) throws RepositoryException {
+        write(session -> {
+            final String name = recordName(userPath);
+            final JCRNodeWrapper bucket = child(openRoot(session, when), bucketName(name), TYPE_BUCKET);
+            final JCRNodeWrapper login = child(bucket, name, TYPE_RECORD);
+            // Another node of the cluster can have written the login of today
+            if (!login.hasProperty(LAST_LOGIN) || dayOf(when).isAfter(dayOf(readDate(login, LAST_LOGIN)))) {
+                login.setProperty(USER_PATH, userPath);
+                login.setProperty(LAST_LOGIN, toCalendar(when));
+                session.save();
+            }
+            return null;
+        });
+    }
+
+    @Override
+    public Optional<Instant> getRecordingSince() throws RepositoryException {
+        return JCRTemplate.getInstance().doExecuteWithSystemSession(session -> {
+            final JCRNodeWrapper parent = session.getNode(PARENT_PATH);
+            return parent.hasNode(ROOT_NAME) ? date(parent.getNode(ROOT_NAME), RECORDING_SINCE) : Optional.<Instant>empty();
+        });
+    }
+
+    @Override
+    public Optional<Instant> getLastLogin(String userPath) throws RepositoryException {
+        return JCRTemplate.getInstance().doExecuteWithSystemSession(session -> {
+            final String name = recordName(userPath);
+            JCRNodeWrapper node = session.getNode(PARENT_PATH);
+            for (String step : new String[]{ROOT_NAME, bucketName(name), name}) {
+                if (!node.hasNode(step)) {
+                    return Optional.<Instant>empty();
+                }
+                node = node.getNode(step);
+            }
+            return date(node, LAST_LOGIN);
+        });
+    }
+
+    @Override
+    public Map<String, Instant> getLastLogins() throws RepositoryException {
+        return JCRTemplate.getInstance().doExecuteWithSystemSession(session -> {
+            final NodeIterator records = session.getWorkspace().getQueryManager()
+                    .createQuery("SELECT * FROM [" + TYPE_RECORD + "]", Query.JCR_SQL2).execute().getNodes();
+            final Map<String, Instant> logins = new HashMap<>();
+            while (records.hasNext()) {
+                final JCRNodeWrapper login = (JCRNodeWrapper) records.nextNode();
+                logins.put(login.getProperty(USER_PATH).getString(), readDate(login, LAST_LOGIN));
+            }
+            return logins;
+        });
+    }
+
+    /** Two nodes of a cluster can create the same node at the same time: the second one then finds it. */
+    private static void write(JCRCallback<Void> change) throws RepositoryException {
+        try {
+            JCRTemplate.getInstance().doExecuteWithSystemSession(change);
+        } catch (ItemExistsException | InvalidItemStateException e) {
+            JCRTemplate.getInstance().doExecuteWithSystemSession(change);
+        }
+    }
+
+    private static JCRNodeWrapper openRoot(JCRSessionWrapper session, Instant now) throws RepositoryException {
+        final JCRNodeWrapper root = child(session.getNode(PARENT_PATH), ROOT_NAME, TYPE_ROOT);
+        // The root of the repository lets every user read, so the folder must not inherit
+        // Jahia logs an error of this change and returns false: save nothing that others could read
+        if (!root.getAclInheritanceBreak() && !root.setAclInheritanceBreak(true)) {
+            throw new RepositoryException("Unable to close the login history to other users");
+        }
+        if (!root.hasProperty(RECORDING_SINCE)) {
+            root.setProperty(RECORDING_SINCE, toCalendar(now));
+        }
+        return root;
+    }
+
+    private static JCRNodeWrapper child(JCRNodeWrapper parent, String name, String type) throws RepositoryException {
+        return parent.hasNode(name) ? parent.getNode(name) : parent.addNode(name, type);
+    }
+
+    private static Optional<Instant> date(JCRNodeWrapper node, String property) throws RepositoryException {
+        return node.hasProperty(property) ? Optional.of(readDate(node, property)) : Optional.empty();
+    }
+
+    private static Instant readDate(JCRNodeWrapper node, String property) throws RepositoryException {
+        return node.getProperty(property).getDate().toInstant();
+    }
+
+    private static Calendar toCalendar(Instant when) {
+        final Calendar date = Calendar.getInstance(TimeZone.getTimeZone(ZoneOffset.UTC));
+        date.setTimeInMillis(when.toEpochMilli());
+        return date;
+    }
+
+    private static LocalDate dayOf(Instant when) {
+        return when.atZone(ZoneOffset.UTC).toLocalDate();
+    }
+
+    private static String recordName(String userPath) {
+        return DigestUtils.sha256Hex(userPath);
+    }
+
+    private static String bucketName(String recordName) {
+        return recordName.substring(0, BUCKET_NAME_LENGTH);
+    }
+}

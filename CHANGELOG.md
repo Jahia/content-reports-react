@@ -10,6 +10,14 @@ This file starts at the change below. For releases before it, see the
 
 ## [Unreleased]
 
+### Added
+
+- **Login history**, the first part of the access review. The module records the day of the last
+  login of each user, because Jahia does not keep it. The README lists the ways to log in that are
+  recorded: HTTP Basic, personal API tokens, CAS and SPNEGO are not.
+  The history starts when this version starts. The dates are in `/settings/contentReportsLoginHistory`,
+  and the folder does not inherit the rights of its parent.
+
 ## [2.2.1] - 2026-12-28
 
 ### Changed

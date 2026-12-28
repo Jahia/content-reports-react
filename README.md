@@ -69,6 +69,21 @@ The Content Report React module offers a modern, user-friendly interface for gen
 - A nightly job can also generate the report. It is off by default: set `jahia.contentReports.usersGroups.job.disabled=false` in `jahia.properties` and restart Jahia to use it. It writes to `jahia.contentReports.usersGroups.job.csvRootPath` (default `/sites/systemsite/files`)
 - The reports are in a folder `report-users-and-groups` that has its own rights: only server administrators read it directly. The module sets these rights at each report, and at each start when the folder contains a report. It removes the access entries added to this folder. Use this folder name for the reports only, and keep the names of the files
 
+### 🔐 Login History
+- The module records the last login of each user, at most once for each user and day (UTC). The access review will use it to find the accounts that nobody uses
+- The date comes from the login event of Jahia. An account with no date is not always unused:
+
+  | Way to log in | Recorded |
+  |---|---|
+  | Login form | Yes, if the Jahia property `fireLoginEvent` keeps its default value, `true` |
+  | SAML and OAuth, with the module `jahia-authentication` | Yes |
+  | "Remember me" cookie | Yes on Jahia 8.2.3.12. Older versions can differ |
+  | CAS and SPNEGO valves | No, because these valves do not send the event by default |
+  | HTTP Basic and personal API tokens | No |
+
+- The history starts when the module starts for the first time, and has no logins for the time when the module is stopped
+- The dates are personal data. They are in `/settings/contentReportsLoginHistory`, in a folder that does not inherit the rights of its parent. The module does not delete the date of a user who is removed
+
 ### ⚙️ System Reports
 - **Locked Content**: All content currently locked by users, showing creator, lock holder, and location
 - **Custom Cache Content**: Content with custom cache expiration settings, showing expiration values to help optimize cache performance

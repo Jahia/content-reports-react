@@ -1,0 +1,198 @@
+package org.jahia.modules.contentreports.accessreview;
+
+import org.jahia.services.usermanager.JahiaUser;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.osgi.service.event.Event;
+
+import javax.jcr.RepositoryException;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.Executor;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+class LoginRecorderTest {
+
+    private static final String ALICE = "/users/aa/bb/cc/alice";
+
+    private final FakeHistory history = new FakeHistory();
+    private final MovingClock clock = new MovingClock("2026-12-28T10:00:00Z");
+    private LoginRecorder recorder;
+
+    @BeforeEach
+    void createRecorder() {
+        recorder = recorderWith(Runnable::run);
+    }
+
+    @Test
+    void recordsTheUserAndTheTimeOfALogin() {
+        recorder.handleEvent(loginOf(ALICE));
+
+        assertEquals(Collections.singletonList(ALICE + " 2026-12-28T10:00:00Z"), history.records);
+    }
+
+    @Test
+    void writesOnceForEachUserAndDay() {
+        recorder.handleEvent(loginOf(ALICE));
+        clock.now = Instant.parse("2026-12-28T23:59:59Z");
+        recorder.handleEvent(loginOf(ALICE));
+        recorder.handleEvent(loginOf("/sites/a/users/aa/bb/cc/alice"));
+        clock.now = Instant.parse("2026-12-29T00:00:01Z");
+        recorder.handleEvent(loginOf(ALICE));
+
+        assertEquals(3, history.records.size());
+    }
+
+    @Test
+    void triesAgainAtTheNextLoginWhenTheWriteFailed() {
+        history.failure = new RepositoryException("down");
+        assertDoesNotThrow(() -> recorder.handleEvent(loginOf(ALICE)));
+        history.failure = null;
+        recorder.handleEvent(loginOf(ALICE));
+
+        assertEquals(1, history.records.size());
+    }
+
+    @Test
+    void neverBreaksALoginWhenTheQueueIsFull() {
+        final boolean[] full = {true};
+        recorder = recorderWith(task -> {
+            if (full[0]) {
+                throw new RejectedExecutionException("full");
+            }
+            task.run();
+        });
+        assertDoesNotThrow(() -> recorder.handleEvent(loginOf(ALICE)));
+        full[0] = false;
+        recorder.handleEvent(loginOf(ALICE));
+
+        assertEquals(1, history.records.size());
+    }
+
+    @Test
+    void ignoresAnEventThatNamesNoUser() {
+        recorder.handleEvent(new Event(LoginRecorder.TOPIC_LOGIN, Collections.emptyMap()));
+        recorder.handleEvent(loginOf(null));
+
+        assertTrue(history.records.isEmpty());
+    }
+
+    @Test
+    void writesOnAnotherThreadThanTheLogin() throws InterruptedException {
+        final BlockingQueue<String> threads = new LinkedBlockingQueue<>();
+        final LoginRecorder real = new LoginRecorder();
+        real.setHistory(new FakeHistory() {
+            @Override
+            public void recordLogin(String userPath, Instant when) {
+                threads.add(Thread.currentThread().getName());
+            }
+        });
+
+        real.handleEvent(loginOf(ALICE));
+
+        final String thread = threads.poll(5, TimeUnit.SECONDS);
+        real.stop();
+        assertNotNull(thread);
+        assertNotEquals(Thread.currentThread().getName(), thread);
+    }
+
+    @Test
+    void writesTheWaitingLoginsBeforeItStops() {
+        final FakeHistory slow = new FakeHistory();
+        final LoginRecorder real = new LoginRecorder();
+        real.setHistory(slow);
+        for (int i = 0; i < 50; i++) {
+            real.handleEvent(loginOf("/users/u" + i));
+        }
+
+        real.stop();
+
+        assertEquals(50, slow.records.size());
+    }
+
+    private LoginRecorder recorderWith(Executor executor) {
+        final LoginRecorder created = new LoginRecorder(clock, executor);
+        created.setHistory(history);
+        return created;
+    }
+
+    private static Event loginOf(String userPath) {
+        final JahiaUser user = mock(JahiaUser.class);
+        when(user.getLocalPath()).thenReturn(userPath);
+        return new Event(LoginRecorder.TOPIC_LOGIN, Collections.singletonMap("user", user));
+    }
+
+    private static class FakeHistory implements LoginHistory {
+        private final List<String> records = Collections.synchronizedList(new ArrayList<>());
+        private RepositoryException failure;
+
+        @Override
+        public void start(Instant now) {
+            // Nothing to prepare
+        }
+
+        @Override
+        public void recordLogin(String userPath, Instant when) throws RepositoryException {
+            if (failure != null) {
+                throw failure;
+            }
+            records.add(userPath + " " + when);
+        }
+
+        @Override
+        public Optional<Instant> getRecordingSince() {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<Instant> getLastLogin(String userPath) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Map<String, Instant> getLastLogins() {
+            return Collections.emptyMap();
+        }
+    }
+
+    private static final class MovingClock extends Clock {
+        private Instant now;
+
+        private MovingClock(String now) {
+            this.now = Instant.parse(now);
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+    }
+}
