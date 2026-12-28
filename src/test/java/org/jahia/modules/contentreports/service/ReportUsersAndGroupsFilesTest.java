@@ -55,8 +55,8 @@ class ReportUsersAndGroupsFilesTest {
         final JCRTemplate template = mock(JCRTemplate.class);
         when(template.doExecuteWithSystemSession(any())).thenAnswer(call ->
                 ((JCRCallback<?>) call.getArgument(0)).doInJCR(session));
-        when(template.doExecuteWithSystemSession(isNull(), anyString(), any())).thenAnswer(call ->
-                ((JCRCallback<?>) call.getArgument(2)).doInJCR("live".equals(call.getArgument(1)) ? liveSession : session));
+        when(template.doExecuteWithSystemSessionAsUser(isNull(), anyString(), isNull(), any())).thenAnswer(call ->
+                ((JCRCallback<?>) call.getArgument(3)).doInJCR("live".equals(call.getArgument(1)) ? liveSession : session));
         templates = mockStatic(JCRTemplate.class);
         templates.when(JCRTemplate::getInstance).thenReturn(template);
         when(session.nodeExists(REPORT)).thenReturn(true);
