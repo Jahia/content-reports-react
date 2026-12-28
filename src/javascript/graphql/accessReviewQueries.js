@@ -37,9 +37,9 @@ export const ACCESS_REVIEW_SETTINGS_QUERY = `
 `;
 
 export const ACCESS_REVIEW_USERS_QUERY = `
-    query ContentReportsAccessReviewUsers($search: String!) {
+    query ContentReportsAccessReviewUsers($search: String!, $refresh: Boolean) {
         admin {
-            contentReportsAccessReview {
+            contentReportsAccessReview(refresh: $refresh) {
                 users(search: $search)
             }
         }

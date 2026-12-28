@@ -21,6 +21,13 @@ const foundText = (users, t) => {
     return users.length < MAX_USERS ? t('accessReview.user.found', {number: users.length}) : t('accessReview.user.many', {number: MAX_USERS});
 };
 
+/** The data of the server can be one minute old: a new user is searched again in fresh data. */
+const findUsers = async (executeQuery, search) => {
+    const find = async refresh => (await executeQuery(ACCESS_REVIEW_USERS_QUERY, {search, refresh}))?.admin?.contentReportsAccessReview?.users || [];
+    const users = await find(false);
+    return users.length > 0 ? users : find(true);
+};
+
 const UserView = ({executeQuery}) => {
     const {t} = useTranslation('contentReportReact');
     const [text, setText] = useState('');
@@ -56,8 +63,7 @@ const UserView = ({executeQuery}) => {
         setUserPath(null);
         update({isLoading: true});
         try {
-            const data = await executeQuery(ACCESS_REVIEW_USERS_QUERY, {search: name});
-            update({users: data?.admin?.contentReportsAccessReview?.users || []});
+            update({users: await findUsers(executeQuery, name)});
         } catch (error) {
             update({error});
         }

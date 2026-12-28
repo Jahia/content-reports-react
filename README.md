@@ -84,7 +84,7 @@ The Content Report React module offers a modern, user-friendly interface for gen
 - When something could not be read, the page shows a warning and the name of the CSV file ends with `-incomplete`. Do not use such a review as evidence. In the view of the accounts, the warning also gives the last time when a login could not be recorded
 - A role such as `editor/site-access` comes from an external entry that has no source. Jahia does not create such an entry, so somebody can have written it by hand: check it
 - A token that can use `graphql` and whose owner is a full server administrator can read the review, also when the scope limits the nodes. To prevent it, exclude `graphql.AdminQuery.contentReportsAccessReview` from the scope
-- The data is read when the page opens, and kept in memory for one minute. **Read again** reads it again, at most every 5 seconds. The page shows the time of the data
+- The data is read when the page opens, and kept in memory for one minute. **Read again** reads it again, at most every 5 seconds. A search that finds no user reads it again too. The page shows the time of the data
 - Users of an external directory (LDAP for example) are in the review when they have a role, a token or a login in the history
 - The default limits are in [the configuration](#access-review-limits). The page can use other limits
 
