@@ -7,9 +7,11 @@ import org.jahia.services.content.JCRContentUtils;
 import org.jahia.services.content.JCRNodeWrapper;
 import org.jahia.services.content.JCRSessionWrapper;
 import org.jahia.services.content.JCRTemplate;
+import org.jahia.services.content.files.FileCacheManager;
 
 import javax.jcr.Binary;
 import javax.jcr.NodeIterator;
+import javax.jcr.PathNotFoundException;
 import javax.jcr.RepositoryException;
 import javax.jcr.query.Query;
 import java.io.IOException;
@@ -22,8 +24,10 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -39,11 +43,13 @@ public final class ReportUsersAndGroupsFiles {
     private static final Pattern REPORT_FILE = Pattern.compile(
             "/" + FOLDER_NAME + "/\\p{Nd}{4}(?:/\\p{Nd}{2}){5}/" + FOLDER_NAME + "-\\p{Nd}{8}-\\p{Nd}{4}(?:\\p{Nd}{2}-\\p{Nd}{3})?\\.csv\\z");
     private static final String TYPE_FILE = "jnt:file";
+    private static final String TYPE_ANY_FILE = "nt:file";
     /** An entry that Jahia adds by itself, and that revokeAllRoles keeps. */
     private static final String TYPE_EXTERNAL_ENTRY = "jnt:externalAce";
     private static final String RIGHTS = "j:acl";
-    private static final String WORKSPACE_LIVE = "live";
-    private static final List<String> WORKSPACES = Collections.unmodifiableList(Arrays.asList("default", WORKSPACE_LIVE));
+    static final String WORKSPACE_DEFAULT = "default";
+    static final String WORKSPACE_LIVE = "live";
+    private static final List<String> WORKSPACES = Collections.unmodifiableList(Arrays.asList(WORKSPACE_DEFAULT, WORKSPACE_LIVE));
 
     private ReportUsersAndGroupsFiles() {
     }
@@ -148,36 +154,94 @@ public final class ReportUsersAndGroupsFiles {
      * @throws RepositoryException when a folder cannot be changed. The other folders are changed
      */
     static int closeAll() throws RepositoryException {
-        int closed = 0;
-        final List<RepositoryException> failures = new ArrayList<>();
+        final List<Exception> failures = new ArrayList<>();
+        final Set<String> folders = new LinkedHashSet<>();
         for (String workspace : WORKSPACES) {
-            closed += JCRTemplate.getInstance().doExecuteWithSystemSessionAsUser(null, workspace, null, session -> closeAllIn(session, failures));
+            try {
+                folders.addAll(foldersWithReport(workspace));
+            } catch (RepositoryException | RuntimeException e) {
+                failures.add(e);
+            }
+        }
+        int closed = 0;
+        for (String folder : folders) {
+            for (String workspace : WORKSPACES) {
+                try {
+                    closed += closeIn(workspace, folder) ? 1 : 0;
+                } catch (RepositoryException | RuntimeException e) {
+                    failures.add(e);
+                }
+            }
         }
         if (!failures.isEmpty()) {
-            final RepositoryException failure = new RepositoryException("Unable to set the rights of " + failures.size() + " report folders");
+            final RepositoryException failure = new RepositoryException("Unable to set the rights of all report folders: " + failures.size() + " errors");
             failures.forEach(failure::addSuppressed);
             throw failure;
         }
         return closed;
     }
 
-    private static int closeAllIn(JCRSessionWrapper session, List<RepositoryException> failures) throws RepositoryException {
-        final NodeIterator nodes = query(session, String.format(
-                "SELECT * FROM [nt:folder] AS f WHERE NAME(f) = '%s' AND ISDESCENDANTNODE(f, '/sites')", FOLDER_NAME));
-        int closed = 0;
-        while (nodes.hasNext()) {
-            try {
+    private static List<String> foldersWithReport(String workspace) throws RepositoryException {
+        return JCRTemplate.getInstance().doExecuteWithSystemSessionAsUser(null, workspace, null, session -> {
+            final NodeIterator nodes = query(session, String.format(
+                    "SELECT * FROM [nt:folder] AS f WHERE NAME(f) = '%s' AND ISDESCENDANTNODE(f, '/sites')", FOLDER_NAME));
+            final List<String> folders = new ArrayList<>();
+            while (nodes.hasNext()) {
                 final JCRNodeWrapper folder = (JCRNodeWrapper) nodes.nextNode();
-                if (hasReport(folder) && close(folder)) {
-                    session.save();
-                    closed++;
+                if (withContent(folder).stream().anyMatch(node -> hasReportName(node.getName()))) {
+                    folders.add(folder.getPath());
                 }
-            } catch (RepositoryException e) {
-                failures.add(e);
-                session.refresh(false);
+            }
+            return folders;
+        });
+    }
+
+    /** A person can move a report in the folder: its name is enough here. */
+    private static boolean hasReportName(String name) {
+        return StringUtils.startsWith(name, FOLDER_NAME + "-") && name.endsWith(".csv");
+    }
+
+    /**
+     * Gives the folder its own rights in one workspace, when it exists there, and saves it.
+     *
+     * @return false when nothing had to change
+     */
+    static boolean closeIn(String workspace, String path) throws RepositoryException {
+        return JCRTemplate.getInstance().doExecuteWithSystemSessionAsUser(null, workspace, null, session -> {
+            final JCRNodeWrapper folder;
+            try {
+                folder = session.getNode(path);
+            } catch (PathNotFoundException e) {
+                return false;
+            }
+            final boolean isChanged = close(folder);
+            if (isChanged) {
+                session.save();
+            }
+            clearCache(workspace, folder);
+            return isChanged;
+        });
+    }
+
+    /**
+     * Removes the files of the folder from the file cache, so that the next request reads them again.
+     * Call it after the save.
+     */
+    static void clearCache(String workspace, JCRNodeWrapper folder) throws RepositoryException {
+        final FileCacheManager cache = FileCacheManager.getInstance();
+        // By path: the other servers of a cluster remove them too
+        for (JCRNodeWrapper node : withContent(folder)) {
+            if (node.isNodeType(TYPE_ANY_FILE)) {
+                cache.invalidate(workspace, node.getPath());
             }
         }
-        return closed;
+        // By key: a version of a file has a key of its own
+        final String keyStart = workspace + ":" + folder.getPath() + "/";
+        for (String key : new ArrayList<>(cache.getContentCache().getKeys())) {
+            if (key.startsWith(keyStart)) {
+                cache.getContentCache().remove(key);
+            }
+        }
     }
 
     /**
@@ -196,22 +260,6 @@ public final class ReportUsersAndGroupsFiles {
             throw new RepositoryException("Unable to set the rights of the report folder");
         }
         return true;
-    }
-
-    /**
-     * Does the same for the published copy of a report folder, when there is one, and saves it.
-     */
-    static void closePublished(String path) throws RepositoryException {
-        JCRTemplate.getInstance().doExecuteWithSystemSessionAsUser(null, WORKSPACE_LIVE, null, session -> {
-            if (session.nodeExists(path) && close(session.getNode(path))) {
-                session.save();
-            }
-            return null;
-        });
-    }
-
-    private static boolean hasReport(JCRNodeWrapper folder) throws RepositoryException {
-        return withContent(folder).stream().anyMatch(node -> isReportFile(node.getPath()));
     }
 
     private static boolean removeEntries(JCRNodeWrapper folder) throws RepositoryException {

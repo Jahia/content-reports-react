@@ -159,13 +159,14 @@ public final class ReportUsersAndGroupsGenerator {
 
             try (InputStream csvInputStream = Files.newInputStream(csvPath)) {
                 final String reportPath = rootPath + "/" + ReportUsersAndGroupsFiles.FOLDER_NAME;
-                ReportUsersAndGroupsFiles.closePublished(reportPath);
+                ReportUsersAndGroupsFiles.closeIn(ReportUsersAndGroupsFiles.WORKSPACE_LIVE, reportPath);
                 JCRTemplate.getInstance().doExecuteWithSystemSession((JCRSessionWrapper session) -> {
                     final JCRNodeWrapper reportFolder = mkdirs(session.getRootNode(), reportPath);
                     ReportUsersAndGroupsFiles.close(reportFolder);
                     final JCRNodeWrapper folderNode = mkdirs(reportFolder, storageFolder);
                     folderNode.uploadFile(csvFileName, csvInputStream, "text/csv");
                     folderNode.saveSession();
+                    ReportUsersAndGroupsFiles.clearCache(ReportUsersAndGroupsFiles.WORKSPACE_DEFAULT, reportFolder);
                     return null;
                 });
             }
