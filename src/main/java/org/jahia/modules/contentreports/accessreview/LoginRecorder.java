@@ -123,7 +123,7 @@ public class LoginRecorder implements EventHandler {
         final Object user = event.getProperty(EVENT_USER);
         final String userPath = user instanceof JahiaUser ? ((JahiaUser) user).getLocalPath() : null;
         if (StringUtils.isBlank(userPath)) {
-            history.noteLostLogin();
+            history.noteLostLogin(clock.instant());
             LOGGER.warn("A login event names no user: the access review does not count this login");
             return;
         }
@@ -137,7 +137,7 @@ public class LoginRecorder implements EventHandler {
             executor.execute(() -> write(userPath, now, recordedUsers));
         } catch (RejectedExecutionException e) {
             recordedUsers.remove(userPath);
-            history.noteLostLogin();
+            history.noteLostLogin(now);
             LOGGER.warn("Too many logins wait for the repository: the login of {} is not recorded", LogText.of(userPath));
         }
     }
@@ -148,7 +148,7 @@ public class LoginRecorder implements EventHandler {
         } catch (RepositoryException | RuntimeException e) {
             // The next login of the user tries again
             recordedUsers.remove(userPath);
-            history.noteLostLogin();
+            history.noteLostLogin(when);
             LOGGER.error("Unable to record the login of {}", LogText.of(userPath), e);
         }
     }

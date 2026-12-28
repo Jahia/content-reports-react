@@ -94,7 +94,7 @@ describe('Access review: messages, keyboard and window size', () => {
             if (JSON.stringify(request.body).includes('ContentReportsAccessReviewRole')) {
                 request.continue(response => {
                     const view = response.body.data.admin.contentReportsAccessReview.view;
-                    view.gaps = {complete: false, unreadableEntries: 2, unreadableTokens: 0, lostLogins: 3, unreadableGroups: ['/groups/lost']};
+                    view.gaps = {complete: false, unreadableEntries: 2, unreadableTokens: 0, lostLogin: '2027-01-31T10:00:00Z', unreadableGroups: ['/groups/lost']};
                 });
             }
         });
@@ -102,7 +102,7 @@ describe('Access review: messages, keyboard and window size', () => {
 
         cy.contains('[role="status"]', 'This review is not complete').should('be.visible');
         cy.contains(`${PANEL} li`, 'could not be read: 2').should('be.visible');
-        cy.contains(`${PANEL} li`, 'could not be recorded: 3').should('be.visible');
+        cy.contains(`${PANEL} li`, 'A login could not be recorded, last on Jan 31, 2027').should('be.visible');
         cy.contains(`${PANEL} li`, '/groups/lost').should('be.visible');
         checkAccessibility();
         cy.contains('button', 'Export').click();

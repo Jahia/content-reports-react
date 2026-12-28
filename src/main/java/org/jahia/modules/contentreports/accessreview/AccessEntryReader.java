@@ -106,7 +106,7 @@ class AccessEntryReader {
             final String name = role.getString();
             if (!isExternal) {
                 keys.add(Arrays.asList(nodePath, principal, granted, name));
-            } else if (!hasSource(ace, principal, name)) {
+            } else if (!hasSource(ace, nodePath, principal, name)) {
                 // Jahia names these permissions in the same way
                 keys.add(Arrays.asList(nodePath, principal, granted, name + "/" + ace.getProperty("j:externalPermissionsName").getString()));
             }
@@ -123,20 +123,28 @@ class AccessEntryReader {
         return principal.charAt(0) + ":" + principal.substring(PREFIX_LENGTH);
     }
 
-    private static boolean hasSource(Node external, String principal, String role) throws RepositoryException {
+    /** The source gives the same role to the same principal, on the same site when the external entry is on a site. */
+    private static boolean hasSource(Node external, String nodePath, String principal, String role) throws RepositoryException {
         if (!external.hasProperty(SOURCES)) {
             return false;
         }
         for (Value value : external.getProperty(SOURCES).getValues()) {
             final Node source = ((JCRValueWrapper) value).getNode();
-            if (source != null && !source.isNodeType(TYPE_EXTERNAL) && principal.equals(readPrincipal(source)) && hasRole(source, role)) {
+            if (source != null && gives(source, principal, role) && isOnSite(source.getPath(), nodePath)) {
                 return true;
             }
         }
         return false;
     }
 
-    private static boolean hasRole(Node ace, String role) throws RepositoryException {
+    private static boolean isOnSite(String sourcePath, String nodePath) {
+        return !nodePath.startsWith(AccessEntry.SITES_PATH) || AccessEntry.siteKeyOf(nodePath).equals(AccessEntry.siteKeyOf(sourcePath));
+    }
+
+    private static boolean gives(Node ace, String principal, String role) throws RepositoryException {
+        if (ace.isNodeType(TYPE_EXTERNAL) || DENY.equals(ace.getProperty("j:aceType").getString()) || !principal.equals(readPrincipal(ace))) {
+            return false;
+        }
         for (Value value : ace.getProperty(ROLES).getValues()) {
             if (role.equals(value.getString())) {
                 return true;

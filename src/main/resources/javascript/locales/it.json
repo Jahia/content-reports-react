@@ -405,7 +405,7 @@
         "title": "Questa revisione non è completa.",
         "entries": "Voci di accesso che non è stato possibile leggere: {{number}}",
         "tokens": "Token API che non è stato possibile leggere: {{number}}",
-        "logins": "Accessi che non è stato possibile registrare: {{number}}. Alcuni account possono sembrare inutilizzati",
+        "logins": "Non è stato possibile registrare un accesso, l'ultima volta il {{- date}}. Alcuni account possono sembrare inutilizzati.",
         "groups": "Gruppi di cui non è stato possibile leggere i membri: {{- groups}}"
       },
       "user": {
@@ -439,8 +439,8 @@
         "since": "Gli accessi sono registrati dal {{- date}}. Un account senza accesso viene indicato come inutilizzato solo {{days}} giorni dopo questa data.",
         "notRecording": "La registrazione degli accessi non è iniziata: vedere il log del server.",
         "limits": "HTTP Basic, i token API, CAS e SPNEGO non vengono registrati come accessi: verificare prima di bloccare un account.",
-        "missing": "Utenti che Jahia non trova: {{number}}",
-        "missingHint": "Hanno ancora un ruolo, un token o un accesso registrato. Sono stati eliminati, o la loro directory non risponde: verificare prima di rimuovere i loro diritti.",
+        "missing": "Utenti e gruppi che Jahia non trova: {{number}}",
+        "missingHint": "Hanno ancora un ruolo, un token o un accesso registrato. Sono stati eliminati, o la loro directory non risponde: verificare prima di rimuovere i loro diritti. I membri di un gruppo non trovato non sono in questo elenco.",
         "noLogin": "Nessuno registrato"
       },
       "columns": {

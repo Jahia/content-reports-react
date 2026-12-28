@@ -223,6 +223,20 @@ class RoleReviewTest {
         assertEquals(Arrays.asList("UNREADABLE_GROUP " + EDITORS + " via " + EDITORS, "USER " + BOB + " via " + EDITORS), holdersOf("editor"));
     }
 
+    /** Nobody knows the members of such a group: the review of the accounts names the group. */
+    @Test
+    void namesTheGroupsThatJahiaDoesNotFind() throws RepositoryException {
+        directory.group(EDITORS, "/groups/providers/ldap/lost", BOB);
+        directory.missing.add("/groups/providers/ldap/lost");
+        grant("/sites/one", "g:editors", "editor");
+        grant("/sites/one", "g:gone", "editor");
+        grant("/sites/one", "u:gone", "editor");
+        final RoleReview review = review();
+
+        assertEquals(new java.util.TreeSet<>(Arrays.asList(BOB, ROOT)), review.getUsersWithARole());
+        assertEquals(new java.util.TreeSet<>(Arrays.asList("/groups/providers/ldap/lost", "g:gone", "u:gone")), review.getMissingPrincipals());
+    }
+
     /** The pages of a table share the members, and each answer still names the groups that it could not read. */
     @Test
     void sharesTheMembersBetweenReviews() throws RepositoryException {

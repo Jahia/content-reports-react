@@ -10,7 +10,7 @@ const viewQuery = ({name, parameters, field, rows, more = ''}) => `
                         complete
                         unreadableEntries
                         unreadableTokens
-                        lostLogins
+                        lostLogin
                         unreadableGroups
                     }
                     ${more}

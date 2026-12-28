@@ -32,14 +32,14 @@ public interface LoginHistory {
     void deleteBefore(Instant limit) throws RepositoryException;
 
     /**
-     * Counts a login that could not be recorded.
+     * Notes that a login could not be recorded. The next login that is recorded stores this date for all the servers.
      */
-    void noteLostLogin();
+    void noteLostLogin(Instant when);
 
     /**
-     * @return the number of logins that this server could not record since the module started
+     * @return the last time when a login could not be recorded. The user of this login can look unused
      */
-    int getLostLogins();
+    Optional<Instant> getLastLostLogin() throws RepositoryException;
 
     /**
      * Notes that the recording was active until now.

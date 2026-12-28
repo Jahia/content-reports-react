@@ -16,6 +16,8 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Lists the accounts of Jahia, and the external accounts that something in Jahia names.
@@ -44,6 +46,10 @@ class AccountReader {
 
         List<String> getMissing() {
             return missing;
+        }
+
+        Result withMissing(Collection<String> others) {
+            return new Result(accounts, Stream.concat(missing.stream(), others.stream()).distinct().collect(Collectors.toList()));
         }
     }
 

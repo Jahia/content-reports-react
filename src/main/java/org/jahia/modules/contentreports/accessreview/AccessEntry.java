@@ -13,7 +13,7 @@ public final class AccessEntry {
 
     private static final String USER_PREFIX = "u:";
     private static final String GROUP_PREFIX = "g:";
-    private static final String SITES_PATH = "/sites/";
+    static final String SITES_PATH = "/sites/";
     private static final String SYSTEM_SITE = "systemsite";
 
     private final String nodePath;
@@ -75,7 +75,10 @@ public final class AccessEntry {
 
     /** Jahia looks up the names of a node outside the sites in the system site. */
     String getSiteKey() {
-        return nodePath.startsWith(SITES_PATH)
-                ? StringUtils.substringBefore(nodePath.substring(SITES_PATH.length()), "/") : SYSTEM_SITE;
+        return siteKeyOf(nodePath);
+    }
+
+    static String siteKeyOf(String path) {
+        return path.startsWith(SITES_PATH) ? StringUtils.substringBefore(path.substring(SITES_PATH.length()), "/") : SYSTEM_SITE;
     }
 }

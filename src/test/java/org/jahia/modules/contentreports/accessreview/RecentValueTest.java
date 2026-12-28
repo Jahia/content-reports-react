@@ -68,6 +68,18 @@ class RecentValueTest {
         assertEquals(2, value.get(reads::incrementAndGet));
     }
 
+    /** A change during a long read is not in its result. */
+    @Test
+    void readsAgainAfterAClearThatFollowsALongRead() throws RepositoryException {
+        value.get(() -> {
+            now = now.plusSeconds(30);
+            return reads.incrementAndGet();
+        });
+        value.clear();
+
+        assertEquals(2, value.get(reads::incrementAndGet));
+    }
+
     @Test
     void doesNotKeepAnError() throws RepositoryException {
         assertThrows(RepositoryException.class, () -> value.get(() -> {

@@ -108,29 +108,34 @@ public abstract class GqlAccessReviewPage {
     public static final class Gaps {
         private final int unreadableEntries;
         private final int unreadableTokens;
-        private final int lostLogins;
+        private final Instant lostLogin;
         private final List<String> unreadableGroups;
 
-        private Gaps(int unreadableEntries, int unreadableTokens, Collection<String> unreadableGroups, int lostLogins) {
-            this.lostLogins = lostLogins;
+        private Gaps(int unreadableEntries, int unreadableTokens, Collection<String> unreadableGroups, Instant lostLogin) {
+            this.lostLogin = lostLogin;
             this.unreadableEntries = unreadableEntries;
             this.unreadableTokens = unreadableTokens;
             this.unreadableGroups = new ArrayList<>(unreadableGroups);
         }
 
         static Gaps of(RoleReview review) {
-            return new Gaps(review.getUnreadableEntries(), 0, review.getUnreadableGroups(), 0);
+            return new Gaps(review.getUnreadableEntries(), 0, review.getUnreadableGroups(), null);
         }
 
-        static Gaps of(AccountReview.Gaps gaps) {
-            return new Gaps(gaps.getUnreadableEntries(), gaps.getUnreadableTokens(), gaps.getUnreadableGroups(), gaps.getLostLogins());
+        static Gaps of(AccountReview review) {
+            return of(review, null);
+        }
+
+        static Gaps of(AccountReview review, Instant lostLogin) {
+            final AccountReview.Gaps gaps = review.getGaps();
+            return new Gaps(gaps.getUnreadableEntries(), gaps.getUnreadableTokens(), gaps.getUnreadableGroups(), lostLogin);
         }
 
         @GraphQLField
         @GraphQLName("complete")
         @GraphQLDescription("True when everything was read")
         public Boolean getComplete() {
-            return unreadableEntries == 0 && unreadableTokens == 0 && lostLogins == 0 && unreadableGroups.isEmpty();
+            return unreadableEntries == 0 && unreadableTokens == 0 && lostLogin == null && unreadableGroups.isEmpty();
         }
 
         @GraphQLField
@@ -148,10 +153,10 @@ public abstract class GqlAccessReviewPage {
         }
 
         @GraphQLField
-        @GraphQLName("lostLogins")
-        @GraphQLDescription("The number of logins that this server could not record since the module started. The accounts can look unused")
-        public Integer getLostLogins() {
-            return lostLogins;
+        @GraphQLName("lostLogin")
+        @GraphQLDescription("The last time when a login could not be recorded, in ISO-8601, or null. The account can look unused")
+        public String getLostLogin() {
+            return text(Optional.ofNullable(lostLogin));
         }
 
         @GraphQLField
@@ -309,7 +314,7 @@ public abstract class GqlAccessReviewPage {
         private final AccountReview review;
 
         Accounts(List<Account> accounts, Range range, AccountReview review, Duration unusedAfter, Supplier<String> csv) {
-            super(accounts.size(), review.getWhen(), Gaps.of(review.getGaps()), csv);
+            super(accounts.size(), review.getWhen(), Gaps.of(review, review.getLostLogin(unusedAfter).orElse(null)), csv);
             this.review = review;
             final Instant recordingSince = review.getRecordingSince().orElse(null);
             this.rows = rows(accounts, range, account -> new AccountRow(account, account.getUse(recordingSince, review.getWhen(), unusedAfter)));
@@ -404,7 +409,7 @@ public abstract class GqlAccessReviewPage {
         private final List<TokenRow> rows;
 
         Tokens(List<ApiToken> tokens, Range range, AccountReview review, Duration maxAge, Supplier<String> csv) {
-            super(tokens.size(), review.getWhen(), Gaps.of(review.getGaps()), csv);
+            super(tokens.size(), review.getWhen(), Gaps.of(review), csv);
             this.rows = rows(tokens, range, token -> new TokenRow(token, review.getWhen(), maxAge));
         }
 

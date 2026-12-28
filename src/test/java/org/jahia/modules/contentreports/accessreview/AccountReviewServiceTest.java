@@ -16,6 +16,7 @@ import org.mockito.Mockito;
 
 import javax.jcr.Node;
 import javax.jcr.RepositoryException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -65,6 +66,8 @@ class AccountReviewServiceTest {
         when(roles.getUsersWithARole()).thenReturn(new TreeSet<>(Collections.singleton(LDAP_BOB)));
         when(roles.getUnreadableGroups()).thenReturn(new TreeSet<>());
         when(roles.getWhen()).thenReturn(ENTRIES_READ);
+        when(roles.getMissingPrincipals()).thenReturn(new TreeSet<>());
+        when(history.getLastLostLogin()).thenReturn(Optional.empty());
         when(history.getLastLogins()).thenReturn(Collections.singletonMap(ALICE, LOGIN));
         when(history.getRecordingSince()).thenReturn(Optional.of(LOGIN));
         final JCRUserNode bob = user(LDAP_BOB, false);
@@ -95,7 +98,19 @@ class AccountReviewServiceTest {
     void namesTheUsersThatJahiaDoesNotFind() throws RepositoryException {
         when(roles.getUsersWithARole()).thenReturn(new TreeSet<>(Collections.singleton(GONE)));
 
-        assertEquals(Collections.singletonList(GONE), review().getMissingUsers());
+        when(roles.getMissingPrincipals()).thenReturn(new TreeSet<>(Collections.singleton("g:gone")));
+
+        assertEquals(Arrays.asList(GONE, "g:gone"), review().getMissingUsers());
+    }
+
+    @Test
+    void warnsAboutALostLoginThatCanChangeTheUseOfAnAccount() throws RepositoryException {
+        final Instant lost = ENTRIES_READ.minus(Duration.ofDays(30));
+        when(history.getLastLostLogin()).thenReturn(Optional.of(lost));
+
+        assertEquals(Optional.of(lost), review().getLostLogin(Duration.ofDays(90)));
+        localUsers();
+        assertFalse(review().getLostLogin(Duration.ofDays(10)).isPresent());
     }
 
     @Test
@@ -103,10 +118,7 @@ class AccountReviewServiceTest {
         when(roles.getUnreadableEntries()).thenReturn(2);
         when(roles.getUnreadableGroups()).thenReturn(new TreeSet<>(Collections.singleton("/groups/ldap")));
 
-        when(history.getLostLogins()).thenReturn(3);
-
         final AccountReview.Gaps gaps = review().getGaps();
-        assertEquals(3, gaps.getLostLogins());
         assertFalse(gaps.isEmpty());
         assertEquals(2, gaps.getUnreadableEntries());
         assertEquals(Collections.singleton("/groups/ldap"), gaps.getUnreadableGroups());

@@ -186,13 +186,13 @@ class LoginRecorderTest {
         }
 
         @Override
-        public void noteLostLogin() {
+        public void noteLostLogin(Instant when) {
             lost++;
         }
 
         @Override
-        public int getLostLogins() {
-            return lost;
+        public Optional<Instant> getLastLostLogin() {
+            return Optional.empty();
         }
 
         @Override

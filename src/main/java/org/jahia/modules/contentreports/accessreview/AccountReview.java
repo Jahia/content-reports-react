@@ -1,5 +1,6 @@
 package org.jahia.modules.contentreports.accessreview;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Collections;
@@ -19,11 +20,9 @@ public final class AccountReview {
     public static final class Gaps {
         private final int unreadableEntries;
         private final int unreadableTokens;
-        private final int lostLogins;
         private final SortedSet<String> unreadableGroups;
 
-        Gaps(int unreadableEntries, int unreadableTokens, Collection<String> unreadableGroups, int lostLogins) {
-            this.lostLogins = lostLogins;
+        Gaps(int unreadableEntries, int unreadableTokens, Collection<String> unreadableGroups) {
             this.unreadableEntries = unreadableEntries;
             this.unreadableTokens = unreadableTokens;
             this.unreadableGroups = Collections.unmodifiableSortedSet(new TreeSet<>(unreadableGroups));
@@ -37,32 +36,27 @@ public final class AccountReview {
             return unreadableTokens;
         }
 
-        /**
-         * @return the number of logins that this server could not record since the module started
-         */
-        public int getLostLogins() {
-            return lostLogins;
-        }
-
         public SortedSet<String> getUnreadableGroups() {
             return unreadableGroups;
         }
 
         public boolean isEmpty() {
-            return unreadableEntries == 0 && unreadableTokens == 0 && lostLogins == 0 && unreadableGroups.isEmpty();
+            return unreadableEntries == 0 && unreadableTokens == 0 && unreadableGroups.isEmpty();
         }
     }
 
     private final Instant when;
     private final Instant recordingSince;
+    private final Instant lastLostLogin;
     private final List<Account> accounts;
     private final List<String> missingUsers;
     private final List<ApiToken> tokens;
     private final Gaps gaps;
 
-    AccountReview(Instant when, Instant recordingSince, AccountReader.Result accounts, List<ApiToken> tokens, Gaps gaps) {
+    AccountReview(Instant when, Instant recordingSince, Instant lastLostLogin, AccountReader.Result accounts, List<ApiToken> tokens, Gaps gaps) {
         this.when = when;
         this.recordingSince = recordingSince;
+        this.lastLostLogin = lastLostLogin;
         this.accounts = Collections.unmodifiableList(accounts.getAccounts());
         this.missingUsers = Collections.unmodifiableList(accounts.getMissing());
         this.tokens = tokens == null ? null : Collections.unmodifiableList(tokens);
@@ -80,13 +74,21 @@ public final class AccountReview {
         return Optional.ofNullable(recordingSince);
     }
 
+    /**
+     * @param limit the time without login after which an account is unused
+     * @return the last time when a login could not be recorded, or empty when it cannot change the use of an account
+     */
+    public Optional<Instant> getLostLogin(Duration limit) {
+        return Optional.ofNullable(lastLostLogin).filter(lost -> !lost.isBefore(when.minus(limit)));
+    }
+
     public List<Account> getAccounts() {
         return accounts;
     }
 
     /**
-     * @return the paths of the users that have a role, a token or a login, and that Jahia does not find. They are
-     * deleted, or their directory does not answer
+     * @return the paths of the users that have a role, a token or a login, and that Jahia does not find, with the
+     * other names of the entries that Jahia does not find. They are deleted, or their directory does not answer
      */
     public List<String> getMissingUsers() {
         return missingUsers;

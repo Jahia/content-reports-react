@@ -406,7 +406,7 @@
         "title": "This review is not complete.",
         "entries": "Access entries that could not be read: {{number}}",
         "tokens": "API tokens that could not be read: {{number}}",
-        "logins": "Logins that could not be recorded: {{number}}. Some accounts can look unused",
+        "logins": "A login could not be recorded, last on {{- date}}. Some accounts can look unused.",
         "groups": "Groups whose members could not be read: {{- groups}}"
       },
       "user": {
@@ -440,8 +440,8 @@
         "since": "Logins are recorded since {{- date}}. An account without login is shown as unused only {{days}} days after this date.",
         "notRecording": "The recording of logins did not start: see the log of the server.",
         "limits": "HTTP Basic, API tokens, CAS and SPNEGO are not recorded as logins: check before you lock an account.",
-        "missing": "Users that Jahia does not find: {{number}}",
-        "missingHint": "They still have a role, a token or a recorded login. They are deleted, or their directory does not answer: check before you remove their rights.",
+        "missing": "Users and groups that Jahia does not find: {{number}}",
+        "missingHint": "They still have a role, a token or a recorded login. They are deleted, or their directory does not answer: check before you remove their rights. The members of a missing group are not in this list.",
         "noLogin": "None recorded"
       },
       "columns": {

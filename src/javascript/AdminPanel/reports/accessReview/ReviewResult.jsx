@@ -10,7 +10,7 @@ import styles from './AccessReview.module.scss';
 const CAPTION_ID = 'content-reports-access-review-caption';
 
 const Gaps = ({gaps}) => {
-    const {t} = useTranslation('contentReportReact');
+    const {t, i18n} = useTranslation('contentReportReact');
     if (gaps.complete) {
         return null;
     }
@@ -21,7 +21,7 @@ const Gaps = ({gaps}) => {
             <ul>
                 {gaps.unreadableEntries > 0 && <li>{t('accessReview.gaps.entries', {number: gaps.unreadableEntries})}</li>}
                 {gaps.unreadableTokens > 0 && <li>{t('accessReview.gaps.tokens', {number: gaps.unreadableTokens})}</li>}
-                {gaps.lostLogins > 0 && <li>{t('accessReview.gaps.logins', {number: gaps.lostLogins})}</li>}
+                {gaps.lostLogin && <li>{t('accessReview.gaps.logins', {date: formatDate(gaps.lostLogin, i18n.language, true)})}</li>}
                 {gaps.unreadableGroups.length > 0 && <li>{t('accessReview.gaps.groups', {groups: gaps.unreadableGroups.join(', ')})}</li>}
             </ul>
         </div>
@@ -33,7 +33,7 @@ Gaps.propTypes = {
         complete: PropTypes.bool,
         unreadableEntries: PropTypes.number,
         unreadableTokens: PropTypes.number,
-        lostLogins: PropTypes.number,
+        lostLogin: PropTypes.string,
         unreadableGroups: PropTypes.arrayOf(PropTypes.string)
     }).isRequired
 };

@@ -405,7 +405,7 @@
         "title": "Esta revisión no está completa.",
         "entries": "Entradas de acceso que no se pudieron leer: {{number}}",
         "tokens": "Tokens de API que no se pudieron leer: {{number}}",
-        "logins": "Inicios de sesión que no se pudieron registrar: {{number}}. Algunas cuentas pueden parecer no utilizadas",
+        "logins": "No se pudo registrar un inicio de sesión, la última vez el {{- date}}. Algunas cuentas pueden parecer no utilizadas.",
         "groups": "Grupos cuyos miembros no se pudieron leer: {{- groups}}"
       },
       "user": {
@@ -439,8 +439,8 @@
         "since": "Los inicios de sesión se registran desde el {{- date}}. Una cuenta sin inicio de sesión solo se muestra como sin uso {{days}} días después de esta fecha.",
         "notRecording": "El registro de los inicios de sesión no comenzó: consulte el registro del servidor.",
         "limits": "HTTP Basic, los tokens de API, CAS y SPNEGO no se registran como inicios de sesión: compruébelo antes de bloquear una cuenta.",
-        "missing": "Usuarios que Jahia no encuentra: {{number}}",
-        "missingHint": "Todavía tienen un rol, un token o un inicio de sesión registrado. Están eliminados, o su directorio no responde: compruébelo antes de retirar sus derechos.",
+        "missing": "Usuarios y grupos que Jahia no encuentra: {{number}}",
+        "missingHint": "Todavía tienen un rol, un token o un inicio de sesión registrado. Están eliminados, o su directorio no responde: compruébelo antes de retirar sus derechos. Los miembros de un grupo no encontrado no están en esta lista.",
         "noLogin": "Ninguno registrado"
       },
       "columns": {

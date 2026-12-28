@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -74,6 +75,9 @@ class JcrLoginHistoryTest {
 
     @Test
     void closesTheFolderToOtherUsersBeforeTheFirstSave() throws RepositoryException {
+        when(root.getAclInheritanceBreak()).thenReturn(false, true);
+        when(root.hasProperty("recordingSince")).thenReturn(false, true);
+
         history.start(MORNING);
 
         final InOrder order = inOrder(root, session);
@@ -105,6 +109,8 @@ class JcrLoginHistoryTest {
     @Test
     void notesThatTheRecordingWasActive() throws RepositoryException {
         activeUntil(MORNING);
+        history.start(MORNING);
+        clearInvocations(root);
 
         history.recordLogin(ALICE, MORNING.plusSeconds(60));
         verify(root, never()).setProperty(eq("activeUntil"), any(Calendar.class));
@@ -115,6 +121,43 @@ class JcrLoginHistoryTest {
 
         history.stop(nextDay.plusSeconds(60));
         verify(root).setProperty(eq("activeUntil"), at(nextDay.plusSeconds(60)));
+    }
+
+    /** The start can fail when the repository is not ready: the first login must still find the time without recording. */
+    @Test
+    void findsTheTimeWithoutRecordingAfterAFailedStart() throws RepositoryException {
+        activeUntil(MORNING.minus(Duration.ofDays(90)));
+        doThrow(new RepositoryException("not ready")).doNothing().when(session).save();
+        assertThrows(RepositoryException.class, () -> history.start(MORNING));
+        clearInvocations(root);
+
+        history.recordLogin(ALICE, MORNING.plusSeconds(60));
+
+        verify(root).setProperty(eq("recordingSince"), at(MORNING.plusSeconds(60)));
+    }
+
+    /** A server without a login during the weekend still records. */
+    @Test
+    void keepsTheRecordingAfterAQuietTime() throws RepositoryException {
+        activeUntil(MORNING);
+        history.start(MORNING);
+
+        history.recordLogin(ALICE, MORNING.plus(Duration.ofDays(3)));
+
+        verify(root, never()).setProperty(eq("recordingSince"), any(Calendar.class));
+    }
+
+    @Test
+    void storesTheDateOfALostLoginForTheOtherServers() throws RepositoryException {
+        activeUntil(MORNING);
+        history.start(MORNING);
+        assertEquals(Optional.empty(), history.getLastLostLogin());
+
+        history.noteLostLogin(MORNING.plusSeconds(10));
+        assertEquals(Optional.of(MORNING.plusSeconds(10)), history.getLastLostLogin());
+        history.recordLogin(ALICE, MORNING.plusSeconds(60));
+
+        verify(root).setProperty(eq("lastLostLogin"), at(MORNING.plusSeconds(10)));
     }
 
     @Test
@@ -144,7 +187,7 @@ class JcrLoginHistoryTest {
     void keepsTheFirstDateOfTheRecordingAndRepairsTheRights() throws RepositoryException {
         when(settings.hasNode(anyString())).thenReturn(true);
         when(root.hasProperty("recordingSince")).thenReturn(true);
-        when(root.getAclInheritanceBreak()).thenReturn(false);
+        when(root.getAclInheritanceBreak()).thenReturn(false, true);
 
         history.start(MORNING);
 
@@ -239,7 +282,10 @@ class JcrLoginHistoryTest {
         history.start(MORNING);
 
         verify(external).remove();
-        verify(root).revokeAllRoles();
+        final InOrder order = inOrder(root, session);
+        order.verify(root).revokeAllRoles();
+        order.verify(root).setAclInheritanceBreak(true);
+        order.verify(session).save();
         assertThrows(RepositoryException.class, () -> history.start(MORNING), "the rights are still there");
     }
 

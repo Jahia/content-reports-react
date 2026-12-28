@@ -405,7 +405,7 @@
         "title": "Cette revue n'est pas complète.",
         "entries": "Entrées de droits impossibles à lire : {{number}}",
         "tokens": "Jetons d'API impossibles à lire : {{number}}",
-        "logins": "Connexions impossibles à enregistrer : {{number}}. Des comptes peuvent sembler inutilisés",
+        "logins": "Une connexion n'a pas pu être enregistrée, la dernière fois le {{- date}}. Des comptes peuvent sembler inutilisés.",
         "groups": "Groupes dont les membres sont impossibles à lire : {{- groups}}"
       },
       "user": {
@@ -439,8 +439,8 @@
         "since": "Les connexions sont enregistrées depuis le {{- date}}. Un compte sans connexion n'est indiqué comme inutilisé que {{days}} jours après cette date.",
         "notRecording": "L'enregistrement des connexions n'a pas démarré : consultez le journal du serveur.",
         "limits": "HTTP Basic, les jetons d'API, CAS et SPNEGO ne sont pas enregistrés comme des connexions : vérifiez avant de verrouiller un compte.",
-        "missing": "Utilisateurs que Jahia ne trouve pas : {{number}}",
-        "missingHint": "Ils ont encore un rôle, un jeton ou une connexion enregistrée. Ils sont supprimés, ou leur annuaire ne répond pas : vérifiez avant de retirer leurs droits.",
+        "missing": "Utilisateurs et groupes que Jahia ne trouve pas : {{number}}",
+        "missingHint": "Ils ont encore un rôle, un jeton ou une connexion enregistrée. Ils sont supprimés, ou leur annuaire ne répond pas : vérifiez avant de retirer leurs droits. Les membres d'un groupe introuvable ne sont pas dans cette liste.",
         "noLogin": "Aucune enregistrée"
       },
       "columns": {

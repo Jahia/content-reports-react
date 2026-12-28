@@ -78,10 +78,10 @@ The Content Report React module offers a modern, user-friendly interface for gen
   | By user | Each role of one user: where, directly or through which group, in which workspace, granted or refused |
   | By role | Everybody who has one role. The full administrators, who are members of the group `administrators`, are the first choice in the list |
   | API tokens | The tokens of the module `personal-api-tokens`: owner, state, dates and scopes. A token is "to review" when it never expires, when it is old, or when the account of its owner is locked. The value of a token is never read |
-  | Unused accounts | Each account with its last login. An account is "too early to tell" until the login history is long enough |
+  | Unused accounts | Each account with its last login, and the users and groups that have a role and that Jahia does not find. An account is "too early to tell" until the login history is long enough |
 
 - Each view has a CSV export of all its lines, with the same filters as the page
-- When something could not be read, the page shows a warning and the name of the CSV file ends with `-incomplete`. Do not use such a review as evidence. The warning also counts the logins that this server could not record since the module started
+- When something could not be read, the page shows a warning and the name of the CSV file ends with `-incomplete`. Do not use such a review as evidence. In the view of the accounts, the warning also gives the last time when a login could not be recorded
 - A role such as `editor/site-access` comes from an external entry that has no source. Jahia does not create such an entry, so somebody can have written it by hand: check it
 - A token that can use `graphql` and whose owner is a full server administrator can read the review, also when the scope limits the nodes. To prevent it, exclude `graphql.AdminQuery.contentReportsAccessReview` from the scope
 - The data is read when the page opens, and kept in memory for one minute. **Read again** reads it again, at most every 5 seconds. The page shows the time of the data

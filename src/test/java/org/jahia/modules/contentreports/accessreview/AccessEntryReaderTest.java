@@ -57,11 +57,20 @@ class AccessEntryReaderTest {
     @Test
     void showsAnExternalEntryThatNoEntryExplains() throws RepositoryException {
         final AccessEntryReader.Result result = read(
-                Arrays.asList(external(), external(ace("/sites/a", "u:alice", "GRANT", "editor")), external(ace("/sites/a", "u:bob", "GRANT", "reviewer"))),
+                Arrays.asList(external(), external(ace("/sites/a", "u:alice", "GRANT", "editor")), external(ace("/sites/a", "u:bob", "GRANT", "reviewer")),
+                        external(ace("/sites/a", "u:bob", "DENY", "editor"))),
                 Collections.singletonList(external((JCRNodeWrapper) null)));
 
         assertEquals(Collections.singletonList("/modules u:bob editor/modules-access [default, live]"), result.getEntries().stream()
                 .map(e -> e.getNodePath() + " " + e.getPrincipal() + " " + e.getRole() + " " + e.getWorkspaces()).collect(Collectors.toList()));
+    }
+
+    @Test
+    void theSourceOfAnExternalEntryIsOnTheSameSite() throws RepositoryException {
+        final AccessEntryReader.Result result = read(Arrays.asList(externalOn("/sites/a", ace("/sites/a", "u:bob", "GRANT", "editor")),
+                externalOn("/sites/b", ace("/sites/a", "u:bob", "GRANT", "editor"))), Collections.emptyList());
+
+        assertEquals(Collections.singletonList("/sites/b"), result.getEntries().stream().map(AccessEntry::getNodePath).collect(Collectors.toList()));
     }
 
     /** Jahia ignores the second character. */
@@ -100,7 +109,11 @@ class AccessEntryReaderTest {
     }
 
     private static JCRNodeWrapper external(JCRNodeWrapper... sources) throws RepositoryException {
-        final JCRNodeWrapper ace = ace("/modules", "u:bob", "GRANT", "editor");
+        return externalOn("/modules", sources);
+    }
+
+    private static JCRNodeWrapper externalOn(String nodePath, JCRNodeWrapper... sources) throws RepositoryException {
+        final JCRNodeWrapper ace = ace(nodePath, "u:bob", "GRANT", "editor");
         when(ace.isNodeType("jnt:externalAce")).thenReturn(true);
         final JCRPropertyWrapper name = text("modules-access");
         when(ace.getProperty("j:externalPermissionsName")).thenReturn(name);
@@ -123,6 +136,7 @@ class AccessEntryReaderTest {
         when(acl.getParent()).thenReturn(node);
         final JCRNodeWrapper ace = mock(JCRNodeWrapper.class);
         when(ace.getParent()).thenReturn(acl);
+        when(ace.getPath()).thenReturn(nodePath + "/j:acl/entry");
         final JCRPropertyWrapper principalProperty = text(principal);
         final JCRPropertyWrapper typeProperty = text(type);
         when(ace.getProperty("j:principal")).thenReturn(principalProperty);

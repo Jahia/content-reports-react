@@ -21,6 +21,7 @@ class RecentValue<T> {
     private final Duration maxAge;
     private final Clock clock;
     private SoftReference<T> value = new SoftReference<>(null);
+    private Instant startedAt = Instant.EPOCH;
     private Instant readAt = Instant.EPOCH;
 
     RecentValue(Duration maxAge, Clock clock) {
@@ -33,6 +34,7 @@ class RecentValue<T> {
         if (recent != null && clock.instant().isBefore(readAt.plus(maxAge))) {
             return recent;
         }
+        startedAt = clock.instant();
         final T read = reader.read();
         value = new SoftReference<>(read);
         // After the read: a read that takes longer than the maximum age still serves the threads that wait
@@ -41,10 +43,11 @@ class RecentValue<T> {
     }
 
     /**
-     * The next get reads again, unless the value was read a moment ago: a request can ask for this many times.
+     * The next get reads again, unless the last read started a moment ago: a request can ask for this many times.
+     * The start counts, because the read does not see a change that comes after it.
      */
     synchronized void clear() {
-        if (!clock.instant().isBefore(readAt.plus(MIN_AGE))) {
+        if (!clock.instant().isBefore(startedAt.plus(MIN_AGE))) {
             value = new SoftReference<>(null);
         }
     }

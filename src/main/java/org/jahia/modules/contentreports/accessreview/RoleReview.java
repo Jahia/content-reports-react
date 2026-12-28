@@ -57,6 +57,7 @@ public final class RoleReview {
     private final RoleSnapshot snapshot;
     private final AccessEntry fullAdministrator;
     private final SortedSet<String> unreadableGroups = new TreeSet<>();
+    private final SortedSet<String> missingPrincipals = new TreeSet<>();
 
     RoleReview(RoleSnapshot snapshot, PrincipalDirectory directory) {
         this.snapshot = snapshot;
@@ -150,11 +151,24 @@ public final class RoleReview {
                 .filter(entry -> !ROLE_OWNER.equals(entry.getRole()) || !HOME_PATH.matcher(entry.getNodePath()).find())
                 .collect(Collectors.toMap(entry -> Arrays.asList(entry.getPrincipal(), entry.getSiteKey()), entry -> entry, (first, other) -> first))
                 .values();
-        return Stream.concat(administrators().stream(),
-                        onePerPrincipalAndSite.stream().flatMap(entry -> entry.isForUser() ? usersOf(entry) : groupHoldersOf(entry)))
-                .map(RoleHolder::getPath)
-                .filter(path -> path != null && HOME_PATH.matcher(path).find())
-                .collect(Collectors.toCollection(TreeSet::new));
+        final List<RoleHolder> holders = Stream.concat(administrators().stream(),
+                onePerPrincipalAndSite.stream().flatMap(entry -> entry.isForUser() ? usersOf(entry) : groupHoldersOf(entry))).collect(Collectors.toList());
+        holders.stream().filter(holder -> holder.getKind() == Kind.MISSING && !isUserPath(holder.getPath()))
+                .forEach(holder -> missingPrincipals.add(holder.getPath() == null ? holder.getEntry().getPrincipal() : holder.getPath()));
+        return holders.stream().map(RoleHolder::getPath).filter(RoleReview::isUserPath).collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    /**
+     * @return the users and the groups that Jahia does not find, among those that {@link #getUsersWithARole()} needed:
+     * the names of the entries, such as <code>g:editors</code>, and the paths of groups in other groups. The members
+     * of such a group are unknown
+     */
+    public SortedSet<String> getMissingPrincipals() {
+        return Collections.unmodifiableSortedSet(missingPrincipals);
+    }
+
+    private static boolean isUserPath(String path) {
+        return path != null && HOME_PATH.matcher(path).find();
     }
 
     private Stream<RoleGrant> administratorGrant(String userPath, List<String> groupPaths) {

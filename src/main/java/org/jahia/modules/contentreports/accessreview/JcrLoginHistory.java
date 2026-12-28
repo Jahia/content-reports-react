@@ -44,6 +44,7 @@ public class JcrLoginHistory implements LoginHistory {
     private static final String TYPE_RECORD = "crnt:loginRecord";
     private static final String RECORDING_SINCE = "recordingSince";
     private static final String ACTIVE_UNTIL = "activeUntil";
+    private static final String LAST_LOST_LOGIN = "lastLostLogin";
     private static final String USER_PATH = "userPath";
     private static final String LAST_LOGIN = "lastLogin";
     private static final String RIGHTS = "j:acl";
@@ -54,20 +55,23 @@ public class JcrLoginHistory implements LoginHistory {
     private static final Duration MAX_GAP = Duration.ofDays(1);
     private static final Logger LOGGER = LoggerFactory.getLogger(JcrLoginHistory.class);
 
-    private final AtomicInteger lostLogins = new AtomicInteger();
+    /** True when this server compared the date of the last activity with the start. */
+    private volatile boolean isStarted;
+    private volatile Instant lostLogin;
 
     @Override
     public void start(Instant now) throws RepositoryException {
         write(session -> {
-            final JCRNodeWrapper root = openRoot(session, now);
-            removeAddedRights(root);
-            final Instant activeUntil = date(root, ACTIVE_UNTIL).orElse(now);
-            if (activeUntil.isBefore(now.minus(MAX_GAP))) {
-                LOGGER.warn("Access review: no login was recorded from {} to {}. The recording starts again", activeUntil, now);
-                root.setProperty(RECORDING_SINCE, toCalendar(now));
-            }
-            root.setProperty(ACTIVE_UNTIL, toCalendar(now));
+            noteActivity(openRoot(session, now), now);
             session.save();
+            return null;
+        });
+        isStarted = true;
+        // Last: a failure here must not hide the time without recording
+        write(session -> {
+            if (removeAddedRights(openRoot(session, now))) {
+                session.save();
+            }
             return null;
         });
     }
@@ -75,7 +79,7 @@ public class JcrLoginHistory implements LoginHistory {
     @Override
     public void stop(Instant now) throws RepositoryException {
         write(session -> {
-            openRoot(session, now).setProperty(ACTIVE_UNTIL, toCalendar(now));
+            noteActivity(openRoot(session, now), now);
             session.save();
             return null;
         });
@@ -94,13 +98,28 @@ public class JcrLoginHistory implements LoginHistory {
                 // The day is enough for a review, and says less about the user
                 login.setProperty(LAST_LOGIN, toCalendar(when.truncatedTo(ChronoUnit.DAYS)));
                 // One write each day, whatever the number of logins
-                if (!root.hasProperty(ACTIVE_UNTIL) || dayOf(when).isAfter(dayOf(readDate(root, ACTIVE_UNTIL)))) {
-                    root.setProperty(ACTIVE_UNTIL, toCalendar(when));
+                if (!isStarted || lostLogin != null || !root.hasProperty(ACTIVE_UNTIL) || dayOf(when).isAfter(dayOf(readDate(root, ACTIVE_UNTIL)))) {
+                    noteActivity(root, when);
                 }
                 session.save();
             }
             return null;
         });
+        isStarted = true;
+    }
+
+    /** The date of the last activity is the only sign of a time without recording: compare it before the change. */
+    private void noteActivity(JCRNodeWrapper root, Instant now) throws RepositoryException {
+        final Instant activeUntil = date(root, ACTIVE_UNTIL).orElse(now);
+        if (!isStarted && activeUntil.isBefore(now.minus(MAX_GAP))) {
+            LOGGER.warn("Access review: no login was recorded from {} to {}. The recording starts again", activeUntil, now);
+            root.setProperty(RECORDING_SINCE, toCalendar(now));
+        }
+        root.setProperty(ACTIVE_UNTIL, toCalendar(now));
+        final Instant lost = lostLogin;
+        if (lost != null && date(root, LAST_LOST_LOGIN).orElse(Instant.EPOCH).isBefore(lost)) {
+            root.setProperty(LAST_LOST_LOGIN, toCalendar(lost));
+        }
     }
 
     @Override
@@ -135,20 +154,26 @@ public class JcrLoginHistory implements LoginHistory {
     }
 
     @Override
-    public void noteLostLogin() {
-        lostLogins.incrementAndGet();
+    public void noteLostLogin(Instant when) {
+        lostLogin = when;
     }
 
     @Override
-    public int getLostLogins() {
-        return lostLogins.get();
+    public Optional<Instant> getLastLostLogin() throws RepositoryException {
+        final Instant lost = lostLogin;
+        final Optional<Instant> stored = readFromRoot(LAST_LOST_LOGIN);
+        return lost == null || stored.isPresent() && stored.get().isAfter(lost) ? stored : Optional.of(lost);
     }
 
     @Override
     public Optional<Instant> getRecordingSince() throws RepositoryException {
+        return readFromRoot(RECORDING_SINCE);
+    }
+
+    private static Optional<Instant> readFromRoot(String property) throws RepositoryException {
         return JCRTemplate.getInstance().doExecuteWithSystemSession(session -> {
             final JCRNodeWrapper parent = session.getNode(PARENT_PATH);
-            return parent.hasNode(ROOT_NAME) ? date(parent.getNode(ROOT_NAME), RECORDING_SINCE) : Optional.<Instant>empty();
+            return parent.hasNode(ROOT_NAME) ? date(parent.getNode(ROOT_NAME), property) : Optional.<Instant>empty();
         });
     }
 
@@ -189,9 +214,9 @@ public class JcrLoginHistory implements LoginHistory {
     }
 
     /** Only server administrators read the history: an entry on this folder would give it to others. */
-    private static void removeAddedRights(JCRNodeWrapper root) throws RepositoryException {
+    private static boolean removeAddedRights(JCRNodeWrapper root) throws RepositoryException {
         if (!root.hasNode(RIGHTS) || !root.getNode(RIGHTS).hasNodes()) {
-            return;
+            return false;
         }
         LOGGER.warn("Access review: the rights that were added to the login history are removed");
         final NodeIterator entries = root.getNode(RIGHTS).getNodes();
@@ -202,9 +227,11 @@ public class JcrLoginHistory implements LoginHistory {
                 entry.remove();
             }
         }
-        if (!root.revokeAllRoles()) {
+        // Jahia removes the inheritance setting with the last entry, so the folder is closed again after it
+        if (!root.revokeAllRoles() || !root.setAclInheritanceBreak(true)) {
             throw new RepositoryException("Unable to remove the rights that were added to the login history");
         }
+        return true;
     }
 
     private static JCRNodeWrapper child(JCRNodeWrapper parent, String name, String type) throws RepositoryException {

@@ -48,6 +48,7 @@ public class AccountReviewService {
         final Instant now = Instant.now();
         final Map<String, Instant> lastLogins = loginHistory.getLastLogins();
         final Instant recordingSince = loginHistory.getRecordingSince().orElse(null);
+        final Instant lastLostLogin = loginHistory.getLastLostLogin().orElse(null);
         final Set<String> namedUsers = new HashSet<>(lastLogins.keySet());
 
         return roleReviews.review(roles -> {
@@ -59,10 +60,10 @@ public class AccountReviewService {
                 namedUsers.addAll(activeTokens.keySet());
                 // The entries can be older than the accounts
                 final Instant when = roles.getWhen().isBefore(now) ? roles.getWhen() : now;
-                return new AccountReview(when, recordingSince,
-                        new AccountReader().read(session, namedUsers, lastLogins, activeTokens), tokens,
+                return new AccountReview(when, recordingSince, lastLostLogin,
+                        new AccountReader().read(session, namedUsers, lastLogins, activeTokens).withMissing(roles.getMissingPrincipals()), tokens,
                         new AccountReview.Gaps(roles.getUnreadableEntries(),
-                                result.map(ApiTokenReader.Result::getUnreadable).orElse(0), roles.getUnreadableGroups(), loginHistory.getLostLogins()));
+                                result.map(ApiTokenReader.Result::getUnreadable).orElse(0), roles.getUnreadableGroups()));
             });
         });
     }
