@@ -1,0 +1,209 @@
+package org.jahia.modules.contentreports.service;
+
+import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.jahia.services.content.JCRContentUtils;
+import org.jahia.services.content.JCRNodeWrapper;
+import org.jahia.services.content.JCRSessionWrapper;
+import org.jahia.services.content.JCRTemplate;
+
+import javax.jcr.Binary;
+import javax.jcr.NodeIterator;
+import javax.jcr.RepositoryException;
+import javax.jcr.query.Query;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * The files of the users and groups report. Their folder has its own rights.
+ * The caller checks the permission of the page.
+ */
+public final class ReportUsersAndGroupsFiles {
+
+    static final String FOLDER_NAME = "report-users-and-groups";
+
+    private static final String SITES_PATH = "/sites/";
+    private static final String FILE_EXTENSION = ".csv";
+    private static final String TYPE_FILE = "jnt:file";
+    private static final List<String> WORKSPACES = Collections.unmodifiableList(Arrays.asList("default", "live"));
+
+    private ReportUsersAndGroupsFiles() {
+    }
+
+    /** A file of a report, without its content. */
+    public static final class ReportFile {
+        private final String path;
+        private final Instant created;
+
+        ReportFile(String path, Instant created) {
+            this.path = path;
+            this.created = created;
+        }
+
+        public String getPath() {
+            return path;
+        }
+
+        public Instant getCreated() {
+            return created;
+        }
+    }
+
+    /**
+     * @return whether the path can only be a file of this report
+     */
+    public static boolean isReportFile(String path) {
+        return StringUtils.startsWith(path, SITES_PATH)
+                && path.contains("/" + FOLDER_NAME + "/")
+                && path.endsWith(FILE_EXTENSION)
+                && !path.contains("/.");
+    }
+
+    /**
+     * @param rootPath a path from {@link ReportUsersAndGroupsGenerator#normalizeRootPath(String)}
+     * @return the files below the path, the newest first
+     */
+    public static List<ReportFile> list(String rootPath) throws RepositoryException {
+        final String folderPath = rootPath + "/" + FOLDER_NAME;
+        return JCRTemplate.getInstance().doExecuteWithSystemSession(session -> {
+            final List<ReportFile> files = new ArrayList<>();
+            if (session.nodeExists(folderPath)) {
+                final NodeIterator nodes = query(session, String.format(
+                        "SELECT * FROM [jnt:file] AS f WHERE ISDESCENDANTNODE(f, '%s')", JCRContentUtils.sqlEncode(folderPath)));
+                while (nodes.hasNext()) {
+                    final JCRNodeWrapper node = (JCRNodeWrapper) nodes.nextNode();
+                    if (isReportFile(node.getPath())) {
+                        files.add(new ReportFile(node.getPath(), node.getProperty("jcr:created").getDate().toInstant()));
+                    }
+                }
+            }
+            files.sort(Comparator.comparing(ReportFile::getCreated).reversed());
+            return files;
+        });
+    }
+
+    /**
+     * @return the CSV text, or empty when the path is not a file of this report
+     */
+    public static Optional<String> read(String path) throws RepositoryException {
+        if (!isReportFile(path)) {
+            return Optional.empty();
+        }
+        return JCRTemplate.getInstance().doExecuteWithSystemSession(session -> {
+            final Optional<JCRNodeWrapper> file = find(session, path);
+            return file.isPresent() ? Optional.of(textOf(file.get())) : Optional.<String>empty();
+        });
+    }
+
+    /**
+     * Deletes the file, and its published copy when there is one.
+     *
+     * @return false when the path is not a file of this report
+     */
+    public static boolean delete(String path) throws RepositoryException {
+        if (!isReportFile(path)) {
+            return false;
+        }
+        boolean isDeleted = false;
+        for (String workspace : WORKSPACES) {
+            isDeleted |= deleteIn(workspace, path);
+        }
+        return isDeleted;
+    }
+
+    private static boolean deleteIn(String workspace, String path) throws RepositoryException {
+        return JCRTemplate.getInstance().doExecuteWithSystemSession(null, workspace, session -> {
+            final Optional<JCRNodeWrapper> file = find(session, path);
+            if (!file.isPresent()) {
+                return false;
+            }
+            file.get().remove();
+            session.save();
+            return true;
+        });
+    }
+
+    /**
+     * Gives the report folders of all the sites their own rights, in the two workspaces.
+     *
+     * @return the number of folders that changed
+     * @throws RepositoryException when a folder cannot be changed. The other folders are changed
+     */
+    static int closeAll() throws RepositoryException {
+        int closed = 0;
+        final List<RepositoryException> failures = new ArrayList<>();
+        for (String workspace : WORKSPACES) {
+            closed += JCRTemplate.getInstance().doExecuteWithSystemSession(null, workspace, session -> closeAllIn(session, failures));
+        }
+        if (!failures.isEmpty()) {
+            final RepositoryException failure = new RepositoryException("Unable to set the rights of " + failures.size() + " report folders");
+            failures.forEach(failure::addSuppressed);
+            throw failure;
+        }
+        return closed;
+    }
+
+    private static int closeAllIn(JCRSessionWrapper session, List<RepositoryException> failures) throws RepositoryException {
+        final NodeIterator nodes = query(session, String.format(
+                "SELECT * FROM [jnt:folder] AS f WHERE f.[j:nodename] = '%s' AND ISDESCENDANTNODE(f, '/sites')", FOLDER_NAME));
+        int closed = 0;
+        while (nodes.hasNext()) {
+            try {
+                if (close((JCRNodeWrapper) nodes.nextNode())) {
+                    session.save();
+                    closed++;
+                }
+            } catch (RepositoryException e) {
+                failures.add(e);
+                session.refresh(false);
+            }
+        }
+        return closed;
+    }
+
+    /**
+     * Removes the inherited rights of the folder. The caller saves the session.
+     *
+     * @return false when the folder was already closed
+     */
+    static boolean close(JCRNodeWrapper folder) throws RepositoryException {
+        if (folder.getAclInheritanceBreak()) {
+            return false;
+        }
+        if (!folder.setAclInheritanceBreak(true)) {
+            throw new RepositoryException("Unable to set the rights of the report folder");
+        }
+        return true;
+    }
+
+    private static Optional<JCRNodeWrapper> find(JCRSessionWrapper session, String path) throws RepositoryException {
+        if (!session.nodeExists(path)) {
+            return Optional.empty();
+        }
+        final JCRNodeWrapper node = session.getNode(path);
+        return node.isNodeType(TYPE_FILE) && isReportFile(node.getCanonicalPath()) ? Optional.of(node) : Optional.empty();
+    }
+
+    private static String textOf(JCRNodeWrapper file) throws RepositoryException {
+        final Binary binary = file.getNode("jcr:content").getProperty("jcr:data").getBinary();
+        try (InputStream stream = binary.getStream()) {
+            return IOUtils.toString(stream, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new RepositoryException("Unable to read the report " + file.getPath(), e);
+        } finally {
+            binary.dispose();
+        }
+    }
+
+    private static NodeIterator query(JCRSessionWrapper session, String statement) throws RepositoryException {
+        return session.getWorkspace().getQueryManager().createQuery(statement, Query.JCR_SQL2).execute().getNodes();
+    }
+}

@@ -10,6 +10,23 @@ This file starts at the change below. For releases before it, see the
 
 ## [Unreleased]
 
+### Changed
+
+- **The nightly job of the users and groups report is off by default.** To use it, set
+  `jahia.contentReports.usersGroups.job.disabled=false` in `jahia.properties` and restart Jahia.
+  Existing reports are kept.
+- Reports of users and groups are downloaded from the page of the report, with the permission of the
+  page. Scripts can read a report with the GraphQL field `admin.contentReportsUsersGroups.fileContent`.
+- The CSV file of the users and groups report opens the same way in all spreadsheet languages. Values
+  that start with `=`, `+`, `-` or `@` are written as text, with an apostrophe before them.
+
+### Fixed
+
+- The page, the GraphQL mutation, the Karaf command and the nightly job give an error when a users and
+  groups report cannot be generated. The command also gives one when another report is being generated.
+- The page of the users and groups report lists the CSV files of the report, and gives an error when a
+  file cannot be deleted. Deleting a report also deletes its published copy.
+
 ## [2.2.0] - 2026-11-06
 
 ### Added

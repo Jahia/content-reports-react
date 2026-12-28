@@ -359,6 +359,9 @@
       "colFile": "Arquivo",
       "colActions": "Ações",
       "delete": "Excluir",
+      "download": "Transferir {{name}}",
+      "downloadError": "Não é possível transferir o relatório: já não existe.",
+      "deleteError": "Não é possível eliminar o relatório: já não existe.",
       "picker": {
         "title": "Selecionar uma pasta",
         "close": "Fechar",

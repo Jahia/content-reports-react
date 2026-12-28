@@ -4,6 +4,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DurationFormatUtils;
 import org.jahia.api.Constants;
 import org.jahia.modules.contentreports.bean.ReportUsersAndGroupsUserInfo;
+import org.jahia.modules.contentreports.exception.ContentReportException;
+import org.jahia.modules.contentreports.util.Csv;
 import org.jahia.services.content.JCRContentUtils;
 import org.jahia.services.content.JCRNodeIteratorWrapper;
 import org.jahia.services.content.JCRNodeWrapper;
@@ -39,7 +41,6 @@ import java.util.Set;
 public final class ReportUsersAndGroupsGenerator {
 
     public static final String DEFAULT_CSV_ROOT_PATH = "/sites/systemsite/files";
-    public static final String REPORT_FOLDER_NAME = "report-users-and-groups";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ReportUsersAndGroupsGenerator.class);
     private static final String HUMAN_READABLE_FORMAT = "d' days 'H' hours 'm' minutes 's' seconds'";
@@ -64,7 +65,10 @@ public final class ReportUsersAndGroupsGenerator {
     private ReportUsersAndGroupsGenerator() {
     }
 
-    public static void generate(String csvRootPath, List<String> userPropertiesToExport) {
+    /**
+     * @throws ContentReportException when the report is not complete and stored
+     */
+    public static void generate(String csvRootPath, List<String> userPropertiesToExport) throws ContentReportException {
         final String rootPath = normalizeRootPath(csvRootPath);
         final List<String> propertiesToExport = normalizeProperties(userPropertiesToExport);
 
@@ -88,7 +92,7 @@ public final class ReportUsersAndGroupsGenerator {
             LOGGER.info("Finished users and groups report generation in {}",
                     DurationFormatUtils.formatDuration(end - start, HUMAN_READABLE_FORMAT, true));
         } catch (RepositoryException e) {
-            LOGGER.error("Unable to retrieve users and groups", e);
+            throw new ContentReportException("Unable to retrieve users and groups", e);
         }
     }
 
@@ -103,12 +107,6 @@ public final class ReportUsersAndGroupsGenerator {
             return DEFAULT_CSV_ROOT_PATH;
         }
         return rootPath;
-    }
-
-    public static boolean isReportFilePath(String path) {
-        return StringUtils.isNotBlank(path)
-                && !path.contains("/..")
-                && path.contains("/" + REPORT_FOLDER_NAME + "/");
     }
 
     private static List<String> normalizeProperties(List<String> userPropertiesToExport) {
@@ -126,7 +124,8 @@ public final class ReportUsersAndGroupsGenerator {
         return new ArrayList<>(uniqueProperties);
     }
 
-    private static void writeCsvData(String rootPath, List<ReportUsersAndGroupsUserInfo> usersInfos, List<String> userPropertiesToExport) {
+    private static void writeCsvData(String rootPath, List<ReportUsersAndGroupsUserInfo> usersInfos, List<String> userPropertiesToExport)
+            throws ContentReportException {
         Path csvPath = null;
         try {
             csvPath = Files.createTempFile(TMP_PATH, FILE_NAME, FILE_EXT);
@@ -141,7 +140,7 @@ public final class ReportUsersAndGroupsGenerator {
                 headers.add("user name");
                 headers.addAll(userPropertiesToExport);
                 headers.add("groups");
-                writeCsvRow(writer, headers);
+                writer.write(Csv.row(headers));
 
                 for (ReportUsersAndGroupsUserInfo userInfo : usersInfos) {
                     final List<String> userValues = new ArrayList<>();
@@ -152,20 +151,22 @@ public final class ReportUsersAndGroupsGenerator {
                     }
 
                     userValues.add(userInfo.getGroups().toString());
-                    writeCsvRow(writer, userValues);
+                    writer.write(Csv.row(userValues));
                 }
             }
 
             try (InputStream csvInputStream = Files.newInputStream(csvPath)) {
                 JCRTemplate.getInstance().doExecuteWithSystemSession((JCRSessionWrapper session) -> {
-                    final JCRNodeWrapper folderNode = mkdirs(session, rootPath + "/" + REPORT_FOLDER_NAME + "/" + storageFolder);
+                    final JCRNodeWrapper reportFolder = mkdirs(session.getRootNode(), rootPath + "/" + ReportUsersAndGroupsFiles.FOLDER_NAME);
+                    ReportUsersAndGroupsFiles.close(reportFolder);
+                    final JCRNodeWrapper folderNode = mkdirs(reportFolder, storageFolder);
                     folderNode.uploadFile(csvFileName, csvInputStream, "text/csv");
                     folderNode.saveSession();
                     return null;
                 });
             }
         } catch (IOException | RepositoryException e) {
-            LOGGER.error("Unable to create users and groups CSV file", e);
+            throw new ContentReportException("Unable to create users and groups CSV file", e);
         } finally {
             if (csvPath != null) {
                 try {
@@ -232,8 +233,8 @@ public final class ReportUsersAndGroupsGenerator {
         return users;
     }
 
-    private static JCRNodeWrapper mkdirs(JCRSessionWrapper session, String path) throws RepositoryException {
-        JCRNodeWrapper folderNode = session.getRootNode();
+    private static JCRNodeWrapper mkdirs(JCRNodeWrapper parent, String path) throws RepositoryException {
+        JCRNodeWrapper folderNode = parent;
         for (String folder : path.split("/")) {
             if (StringUtils.isNotBlank(folder)) {
                 folderNode = folderNode.hasNode(folder) ? folderNode.getNode(folder) : folderNode.addNode(folder, "jnt:folder");
@@ -241,29 +242,5 @@ public final class ReportUsersAndGroupsGenerator {
         }
 
         return folderNode;
-    }
-
-    private static void writeCsvRow(BufferedWriter writer, List<String> values) throws IOException {
-        for (int i = 0; i < values.size(); i++) {
-            if (i > 0) {
-                writer.write(",");
-            }
-
-            writer.write(escapeCsv(values.get(i)));
-        }
-
-        writer.write("\n");
-    }
-
-    private static String escapeCsv(String value) {
-        String safeValue = StringUtils.defaultString(value);
-        // Prevent CSV formula injection: prefix values starting with formula-initiating chars
-        if (!safeValue.isEmpty() && "=+-@".indexOf(safeValue.charAt(0)) >= 0) {
-            safeValue = " " + safeValue;
-        }
-        if (safeValue.contains(",") || safeValue.contains("\"") || safeValue.contains("\n") || safeValue.contains("\r")) {
-            return "\"" + safeValue.replace("\"", "\"\"") + "\"";
-        }
-        return safeValue;
     }
 }

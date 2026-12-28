@@ -359,6 +359,9 @@
       "colFile": "Fichier",
       "colActions": "Actions",
       "delete": "Supprimer",
+      "download": "Télécharger {{name}}",
+      "downloadError": "Le rapport ne peut pas être téléchargé : il n'existe plus.",
+      "deleteError": "Le rapport ne peut pas être supprimé : il n'existe plus.",
       "picker": {
         "title": "Sélectionner un dossier",
         "close": "Fermer",

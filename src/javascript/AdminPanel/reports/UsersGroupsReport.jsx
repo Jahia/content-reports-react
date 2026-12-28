@@ -5,6 +5,7 @@ import {Button, Loader, Paper, Typography} from '@jahia/moonstone';
 import {useTranslation} from 'react-i18next';
 import {
     USERS_GROUPS_DELETE_MUTATION,
+    USERS_GROUPS_FILE_CONTENT_QUERY,
     USERS_GROUPS_GENERATE_MUTATION,
     USERS_GROUPS_PROPERTIES_QUERY,
     USERS_GROUPS_STATUS_QUERY
@@ -29,9 +30,15 @@ const formatDate = isoString => {
 
 const fileNameFromPath = path => path.split('/').pop();
 
-const buildDownloadUrl = downloadUrl => {
-    const contextPath = window.contextJsParameters?.contextPath || '';
-    return `${contextPath}${downloadUrl}`;
+const saveAsFile = (content, fileName) => {
+    const url = URL.createObjectURL(new Blob([content], {type: 'text/csv;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
 };
 
 const UsersGroupsReport = ({graphqlEndpoint}) => {
@@ -76,7 +83,6 @@ const UsersGroupsReport = ({graphqlEndpoint}) => {
 
     const loadStatus = useCallback(async () => {
         setLoadingReports(true);
-        setError(null);
         try {
             const data = await executeQuery(USERS_GROUPS_STATUS_QUERY, {csvRootPath});
             setGenerating(data?.admin?.contentReportsUsersGroups?.isGenerating === true);
@@ -93,6 +99,7 @@ const UsersGroupsReport = ({graphqlEndpoint}) => {
     }, [loadProperties]);
 
     useEffect(() => {
+        setError(null);
         loadStatus();
     }, [loadStatus]);
 
@@ -130,10 +137,30 @@ const UsersGroupsReport = ({graphqlEndpoint}) => {
         }
     };
 
+    // The module reads the file with the permission of this page
+    const handleDownload = async path => {
+        setError(null);
+        try {
+            const data = await executeQuery(USERS_GROUPS_FILE_CONTENT_QUERY, {path});
+            const content = data?.admin?.contentReportsUsersGroups?.fileContent;
+            if (typeof content !== 'string') {
+                throw new Error(t('usersGroups.downloadError'));
+            }
+
+            saveAsFile(content, fileNameFromPath(path));
+        } catch (err) {
+            setError(err);
+        }
+    };
+
     const handleDelete = async path => {
         setError(null);
         try {
-            await executeQuery(USERS_GROUPS_DELETE_MUTATION, {path});
+            const data = await executeQuery(USERS_GROUPS_DELETE_MUTATION, {path});
+            if (data?.admin?.contentReportsUsersGroups?.deleteReport !== true) {
+                setError(new Error(t('usersGroups.deleteError')));
+            }
+
             await loadStatus();
         } catch (err) {
             setError(err);
@@ -259,13 +286,14 @@ const UsersGroupsReport = ({graphqlEndpoint}) => {
                                 <tr key={file.path}>
                                     <td>{formatDate(file.createdAt)}</td>
                                     <td>
-                                        <a
-                                            href={buildDownloadUrl(file.downloadUrl)}
-                                            download={fileNameFromPath(file.path)}
+                                        <button
+                                            type="button"
+                                            aria-label={t('usersGroups.download', {name: fileNameFromPath(file.path)})}
                                             className={styles.downloadLink}
+                                            onClick={() => handleDownload(file.path)}
                                         >
                                             {fileNameFromPath(file.path)}
-                                        </a>
+                                        </button>
                                     </td>
                                     <td>
                                         <Button label={t('usersGroups.delete')} variant="ghost" size="default" onClick={() => handleDelete(file.path)}/>
