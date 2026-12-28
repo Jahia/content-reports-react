@@ -14,6 +14,7 @@ const FIELDS = [
 const password = randomPassword();
 
 const cleanUp = () => {
+    cy.executeGroovy('deleteLogins.groovy', {USERNAME: SITE_ADMIN});
     deleteUser(SITE_ADMIN);
     deleteSite(SITE);
 };
