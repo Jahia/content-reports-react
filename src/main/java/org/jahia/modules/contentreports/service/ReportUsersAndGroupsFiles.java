@@ -15,10 +15,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,6 +35,8 @@ public final class ReportUsersAndGroupsFiles {
     private static final String SITES_ROOT = "/sites/";
     private static final String FILE_EXTENSION = ".csv";
     private static final String TYPE_FILE = "jnt:file";
+    private static final String TYPE_FOLDER = "jnt:folder";
+    private static final String RIGHTS = "j:acl";
     private static final List<String> WORKSPACES = Collections.unmodifiableList(Arrays.asList("default", "live"));
 
     private ReportUsersAndGroupsFiles() {
@@ -187,22 +191,26 @@ public final class ReportUsersAndGroupsFiles {
         return true;
     }
 
+    /** Reads the nodes one by one: a query can miss a node that was saved a moment ago. */
     private static boolean removeEntries(JCRNodeWrapper folder) throws RepositoryException {
-        final List<JCRNodeWrapper> owners = new ArrayList<>();
-        final NodeIterator rights = query(folder.getSession(), String.format(
-                "SELECT * FROM [jnt:acl] AS a WHERE ISDESCENDANTNODE(a, '%s')", JCRContentUtils.sqlEncode(folder.getPath())));
-        while (rights.hasNext()) {
-            final JCRNodeWrapper acl = (JCRNodeWrapper) rights.nextNode();
-            if (acl.hasNodes()) {
-                owners.add((JCRNodeWrapper) acl.getParent());
+        boolean isRemoved = false;
+        final Deque<JCRNodeWrapper> toRead = new ArrayDeque<>(Collections.singleton(folder));
+        while (!toRead.isEmpty()) {
+            final JCRNodeWrapper node = toRead.pop();
+            if (node.hasNode(RIGHTS) && node.getNode(RIGHTS).hasNodes()) {
+                if (!node.revokeAllRoles()) {
+                    throw new RepositoryException("Unable to set the rights of " + node.getPath());
+                }
+                isRemoved = true;
+            }
+            if (node.isNodeType(TYPE_FOLDER)) {
+                final NodeIterator children = node.getNodes();
+                while (children.hasNext()) {
+                    toRead.push((JCRNodeWrapper) children.nextNode());
+                }
             }
         }
-        for (JCRNodeWrapper owner : owners) {
-            if (!owner.revokeAllRoles()) {
-                throw new RepositoryException("Unable to set the rights of " + owner.getPath());
-            }
-        }
-        return !owners.isEmpty();
+        return isRemoved;
     }
 
     private static Optional<JCRNodeWrapper> find(JCRSessionWrapper session, String path) throws RepositoryException {
