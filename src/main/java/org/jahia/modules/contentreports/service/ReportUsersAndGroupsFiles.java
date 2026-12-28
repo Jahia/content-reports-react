@@ -2,6 +2,7 @@ package org.jahia.modules.contentreports.service;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.jahia.modules.contentreports.util.Csv;
 import org.jahia.services.content.JCRContentUtils;
 import org.jahia.services.content.JCRNodeWrapper;
 import org.jahia.services.content.JCRSessionWrapper;
@@ -107,7 +108,7 @@ public final class ReportUsersAndGroupsFiles {
         }
         return JCRTemplate.getInstance().doExecuteWithSystemSession(session -> {
             final Optional<JCRNodeWrapper> file = find(session, path);
-            return file.isPresent() ? Optional.of(textOf(file.get())) : Optional.<String>empty();
+            return file.isPresent() ? Optional.of(Csv.markCells(textOf(file.get()))) : Optional.<String>empty();
         });
     }
 

@@ -13,6 +13,8 @@ public final class Csv {
 
     /** Where a cell can start: some languages separate the cells with a semicolon. */
     private static final Pattern FORMULA_START = Pattern.compile("(?:^|(?<=[;\\t\\r\\n]))(?=[\\s\\p{Z}\"]*[=+\\-@])");
+    private static final String CELL_SEPARATORS = ",;\t\r\n";
+    private static final String FORMULA_CHARACTERS = "=+-@";
     private static final String TEXT_MARK = "'";
 
     private Csv() {
@@ -36,6 +38,33 @@ public final class Csv {
             return "\"" + safeText.replace("\"", "\"\"") + "\"";
         }
         return safeText;
+    }
+
+    /**
+     * Marks the cells that start like a formula as text. A cell that has its mark stays the same.
+     *
+     * @param csv the content of a file
+     */
+    public static String markCells(String csv) {
+        final StringBuilder marked = new StringBuilder(csv.length());
+        boolean isCellStart = true;
+        for (int i = 0; i < csv.length(); i++) {
+            final char character = csv.charAt(i);
+            if (CELL_SEPARATORS.indexOf(character) >= 0) {
+                isCellStart = true;
+            } else if (!isBlankOrQuote(character)) {
+                if (isCellStart && FORMULA_CHARACTERS.indexOf(character) >= 0) {
+                    marked.append(TEXT_MARK);
+                }
+                isCellStart = false;
+            }
+            marked.append(character);
+        }
+        return marked.toString();
+    }
+
+    private static boolean isBlankOrQuote(char character) {
+        return character == '"' || Character.isWhitespace(character) || Character.isSpaceChar(character);
     }
 
     private static String markFormulas(String text) {

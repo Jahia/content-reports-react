@@ -107,14 +107,14 @@ class ReportUsersAndGroupsFilesTest {
     @Test
     void readsAReport() throws RepositoryException {
         final Binary binary = mock(Binary.class);
-        when(binary.getStream()).thenReturn(new ByteArrayInputStream("é,b\n".getBytes(StandardCharsets.UTF_8)));
+        when(binary.getStream()).thenReturn(new ByteArrayInputStream("é,=b\n".getBytes(StandardCharsets.UTF_8)));
         final JCRPropertyWrapper data = mock(JCRPropertyWrapper.class);
         when(data.getBinary()).thenReturn(binary);
         final JCRNodeWrapper content = mock(JCRNodeWrapper.class);
         when(content.getProperty("jcr:data")).thenReturn(data);
         when(file.getNode("jcr:content")).thenReturn(content);
 
-        assertEquals(Optional.of("é,b\n"), ReportUsersAndGroupsFiles.read(REPORT));
+        assertEquals(Optional.of("é,'=b\n"), ReportUsersAndGroupsFiles.read(REPORT));
         verify(binary).dispose();
     }
 

@@ -27,6 +27,7 @@ This file starts at the change below. For releases before it, see the
   Other files in the folder stay as they are.
 - The CSV file of the users and groups report opens the same way in all spreadsheet languages. Values
   that start with `=`, `+`, `-` or `@` are written as text, with an apostrophe before them.
+  The page does the same for the reports of earlier versions.
 
 ### Fixed
 
