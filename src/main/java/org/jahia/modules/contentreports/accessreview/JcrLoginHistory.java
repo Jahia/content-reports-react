@@ -42,6 +42,9 @@ public class JcrLoginHistory implements LoginHistory {
     private static final String TYPE_ROOT = "crnt:loginHistory";
     private static final String TYPE_BUCKET = "crnt:loginBucket";
     private static final String TYPE_RECORD = "crnt:loginRecord";
+    /** The records are in the folder of the history: a node of this type somewhere else is not a login. */
+    private static final String ALL_RECORDS = "SELECT * FROM [" + TYPE_RECORD + "] AS login WHERE ISDESCENDANTNODE(login, '"
+            + PARENT_PATH + "/" + ROOT_NAME + "')";
     private static final String RECORDING_SINCE = "recordingSince";
     private static final String ACTIVE_UNTIL = "activeUntil";
     private static final String LAST_LOST_LOGIN = "lastLostLogin";
@@ -134,7 +137,7 @@ public class JcrLoginHistory implements LoginHistory {
         write(session -> {
             deleted.set(0);
             final Query query = session.getWorkspace().getQueryManager().createQuery(
-                    "SELECT * FROM [" + TYPE_RECORD + "] AS login WHERE login.[" + LAST_LOGIN + "] < CAST('" + JCR_DATE.format(limit) + "' AS DATE)", Query.JCR_SQL2);
+                    ALL_RECORDS + " AND login.[" + LAST_LOGIN + "] < CAST('" + JCR_DATE.format(limit) + "' AS DATE)", Query.JCR_SQL2);
             query.setLimit(DELETED_AT_ONCE);
             final NodeIterator records = query.execute().getNodes();
             while (records.hasNext()) {
@@ -181,7 +184,7 @@ public class JcrLoginHistory implements LoginHistory {
     public Map<String, Instant> getLastLogins() throws RepositoryException {
         return JCRTemplate.getInstance().doExecuteWithSystemSession(session -> {
             final NodeIterator records = session.getWorkspace().getQueryManager()
-                    .createQuery("SELECT * FROM [" + TYPE_RECORD + "]", Query.JCR_SQL2).execute().getNodes();
+                    .createQuery(ALL_RECORDS, Query.JCR_SQL2).execute().getNodes();
             final Map<String, Instant> logins = new HashMap<>();
             while (records.hasNext()) {
                 final JCRNodeWrapper login = (JCRNodeWrapper) records.nextNode();

@@ -4,6 +4,7 @@ import {checkAccessibility, openServerPage, openTab, PANEL, randomPassword, read
 const SITE = 'accessReviewServerSite';
 const EDITOR = 'accessreviewservereditor';
 const PREFIX = 'accessreviewfiller';
+const ON_A_PAGE = '/users/accessreviewonapage';
 const PAGE_SIZE = 50;
 const FILLERS = {NUMBER: String(PAGE_SIZE + 1), PREFIX};
 
@@ -23,6 +24,7 @@ describe('Access review of the server, in the administration', () => {
         grantRoles(`/sites/${SITE}`, ['editor'], EDITOR, 'USER');
         grantRoles('/sites/systemsite', ['reviewer'], EDITOR, 'USER');
         cy.executeGroovy('createAccounts.groovy', FILLERS);
+        cy.executeGroovy('createRecordOnPage.groovy', {SITEKEY: SITE, USERPATH: ON_A_PAGE});
         readDataAgain();
     });
 
@@ -82,6 +84,8 @@ describe('Access review of the server, in the administration', () => {
         readDownload('accounts').then((csv: string) => {
             const fillers = csv.split('\n').filter(line => line.includes(PREFIX));
             expect(fillers).to.have.length(PAGE_SIZE + 1);
+            // The logins are those of the history
+            expect(csv).not.to.contain(ON_A_PAGE);
         });
     });
 });
