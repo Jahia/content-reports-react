@@ -7,9 +7,11 @@ import org.jahia.services.usermanager.JahiaUserManagerService;
 
 import javax.jcr.RepositoryException;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -256,12 +258,21 @@ public final class RoleReview {
 
     private Set<Member> readMembers(String groupPath) {
         final Set<Member> members = new LinkedHashSet<>();
-        collectMembers(groupPath, new LinkedHashSet<>(), members);
+        final Set<String> visited = new LinkedHashSet<>();
+        final Deque<String> groups = new ArrayDeque<>(Collections.singleton(groupPath));
+        // A loop and not a recursion: groups can be nested very deep
+        while (!groups.isEmpty()) {
+            collectMembers(groups.remove(), visited, members, groups);
+        }
         return members.isEmpty() ? Collections.singleton(new Member(Kind.EMPTY_GROUP, groupPath)) : members;
     }
 
-    /** Two groups can contain each other, so this visits a group once. */
-    private void collectMembers(String groupPath, Set<String> visited, Set<Member> members) {
+    /**
+     * Two groups can contain each other, so this visits a group once.
+     *
+     * @param groups receives the groups that are members of this group
+     */
+    private void collectMembers(String groupPath, Set<String> visited, Set<Member> members, Deque<String> groups) {
         if (!visited.add(groupPath)) {
             return;
         }
@@ -283,7 +294,7 @@ public final class RoleReview {
                 // Not a user and not a group: the review cannot say who gets the role
                 members.add(new Member(Kind.UNREADABLE_GROUP, groupPath));
             } else if (Principal.of(path).isGroup) {
-                collectMembers(path, visited, members);
+                groups.add(path);
             } else if (visited.add(path)) {
                 members.add(new Member(Kind.USER, path));
             }

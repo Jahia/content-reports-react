@@ -166,6 +166,18 @@ class RoleReviewTest {
     }
 
     @Test
+    void readsGroupsThatAreNestedVeryDeep() throws RepositoryException {
+        final int depth = 20_000;
+        for (int i = 0; i < depth; i++) {
+            directory.group("/groups/g" + i, "/groups/g" + (i + 1));
+        }
+        directory.group("/groups/g" + depth, BOB);
+        grant("/sites/one", "g:g0", "editor");
+
+        assertEquals(1, holdersOf("editor").size());
+    }
+
+    @Test
     void showsAGroupOfAllUsersInsideAnotherGroup() throws RepositoryException {
         directory.group(EDITORS, "/sites/one/groups/site-users");
         grant("/sites/one", "g:editors", "editor");
@@ -197,7 +209,7 @@ class RoleReviewTest {
         directory.unreadable.add("/groups/writers");
         grant("/sites/one", "g:editors", "editor");
 
-        assertEquals(Arrays.asList("UNREADABLE_GROUP /groups/writers via " + EDITORS, "USER " + BOB + " via " + EDITORS), holdersOf("editor"));
+        assertEquals(Arrays.asList("USER " + BOB + " via " + EDITORS, "UNREADABLE_GROUP /groups/writers via " + EDITORS), holdersOf("editor"));
         final RoleReview review = review();
         review.getUsersWithARole();
         assertEquals(Collections.singleton("/groups/writers"), review.getUnreadableGroups());
