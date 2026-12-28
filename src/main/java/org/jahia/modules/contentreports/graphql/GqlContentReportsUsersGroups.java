@@ -87,7 +87,8 @@ public class GqlContentReportsUsersGroups {
     public String getFileContent(@GraphQLName("path") @GraphQLNonNull final String path) {
         try {
             final String content = ReportUsersAndGroupsFiles.read(path).orElse(null);
-            LOGGER.info("Users and groups report {} read by {}: {}", LogText.of(path),
+            final String loggedPath = LogText.of(path);
+            LOGGER.info("Users and groups report {} read by {}: {}", loggedPath,
                     JCRSessionFactory.getInstance().getCurrentUser().getUsername(), content == null ? "not a report" : "ok");
             return content;
         } catch (RepositoryException e) {

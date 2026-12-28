@@ -104,7 +104,8 @@ public final class ReportUsersAndGroupsGenerator {
         }
         // Reject paths outside /sites/ and any path-traversal sequences
         if (!rootPath.startsWith("/sites/") || rootPath.contains("/.")) {
-            LOGGER.warn("Rejecting unsafe csvRootPath '{}', using default", LogText.of(rootPath));
+            final String loggedPath = LogText.of(rootPath);
+            LOGGER.warn("Rejecting unsafe csvRootPath '{}', using default", loggedPath);
             return DEFAULT_CSV_ROOT_PATH;
         }
         return rootPath;
@@ -158,7 +159,7 @@ public final class ReportUsersAndGroupsGenerator {
             }
 
             try (InputStream csvInputStream = Files.newInputStream(csvPath)) {
-                final String reportPath = rootPath + "/" + ReportUsersAndGroupsFiles.FOLDER_NAME;
+                final String reportPath = ReportUsersAndGroupsFiles.folderIn(rootPath);
                 ReportUsersAndGroupsFiles.closeIn(ReportUsersAndGroupsFiles.WORKSPACE_LIVE, reportPath);
                 JCRTemplate.getInstance().doExecuteWithSystemSession((JCRSessionWrapper session) -> {
                     final JCRNodeWrapper reportFolder = mkdirs(session.getRootNode(), reportPath);

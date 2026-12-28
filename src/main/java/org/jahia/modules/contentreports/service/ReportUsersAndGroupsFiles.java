@@ -83,11 +83,18 @@ public final class ReportUsersAndGroupsFiles {
     }
 
     /**
+     * @return the path of the folder of the reports in this folder
+     */
+    static String folderIn(String rootPath) {
+        return rootPath + "/" + FOLDER_NAME;
+    }
+
+    /**
      * @param rootPath a path from {@link ReportUsersAndGroupsGenerator#normalizeRootPath(String)}
      * @return the files below the path, the newest first
      */
     public static List<ReportFile> list(String rootPath) throws RepositoryException {
-        final String reportFolder = rootPath + "/" + FOLDER_NAME;
+        final String reportFolder = folderIn(rootPath);
         return JCRTemplate.getInstance().doExecuteWithSystemSession(session -> {
             final List<ReportFile> files = new ArrayList<>();
             if (session.nodeExists(reportFolder)) {

@@ -87,6 +87,7 @@ class ReportUsersAndGroupsServiceTest {
              MockedStatic<ReportUsersAndGroupsFiles> files = mockStatic(ReportUsersAndGroupsFiles.class)) {
             templates.when(JCRTemplate::getInstance).thenReturn(template);
             services.when(JahiaSitesService::getInstance).thenReturn(sites);
+            files.when(() -> ReportUsersAndGroupsFiles.folderIn(anyString())).thenCallRealMethod();
 
             assertTrue(new ReportUsersAndGroupsService().generate("/sites/a/files", Collections.emptyList()));
             final InOrder order = inOrder(ReportUsersAndGroupsFiles.class, folder);
