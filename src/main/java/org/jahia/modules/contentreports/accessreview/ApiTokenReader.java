@@ -62,7 +62,12 @@ class ApiTokenReader {
         int unreadable = 0;
         while (nodes.hasNext()) {
             try {
-                tokens.add(readToken(nodes.nextNode()));
+                final Node token = nodes.nextNode();
+                // The token is in the tokens node of its user. Jahia does not accept a token in another place
+                final Node owner = token.getParent().getParent();
+                if (owner.isNodeType(TYPE_USER)) {
+                    tokens.add(readToken(token, owner));
+                }
             } catch (RepositoryException e) {
                 unreadable++;
                 LOGGER.warn("Access review: an API token cannot be read", e);
@@ -71,12 +76,7 @@ class ApiTokenReader {
         return Optional.of(new Result(tokens, unreadable));
     }
 
-    private static ApiToken readToken(Node token) throws RepositoryException {
-        // The token is in the tokens node of its user
-        final Node owner = token.getParent().getParent();
-        if (!owner.isNodeType(TYPE_USER)) {
-            throw new RepositoryException("The token " + token.getPath() + " is not under a user");
-        }
+    private static ApiToken readToken(Node token, Node owner) throws RepositoryException {
         final List<String> scopes = new ArrayList<>();
         if (token.hasProperty(SCOPES)) {
             for (Value scope : token.getProperty(SCOPES).getValues()) {
