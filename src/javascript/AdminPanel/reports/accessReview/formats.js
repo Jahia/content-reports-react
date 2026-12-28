@@ -11,7 +11,9 @@ export const formatDate = (isoDate, language, withTime = false) => {
         return null;
     }
 
-    return new Intl.DateTimeFormat(language?.replace('_', '-'), {dateStyle: 'medium', ...(withTime && {timeStyle: 'short'})}).format(new Date(isoDate));
+    // A day without a time is a day in UTC: another time zone must not change it
+    const isDay = isoDate.length === 10;
+    return new Intl.DateTimeFormat(language?.replace('_', '-'), {dateStyle: 'medium', ...(withTime && {timeStyle: 'short'}), ...(isDay && {timeZone: 'UTC'})}).format(new Date(isoDate));
 };
 
 /** The part of a file name that says which user or role the file is about. */

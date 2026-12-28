@@ -2,6 +2,9 @@ package org.jahia.modules.contentreports.accessreview;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
 /**
@@ -54,8 +57,11 @@ public final class Account {
         return external;
     }
 
-    public Optional<Instant> getLastLogin() {
-        return Optional.ofNullable(lastLogin);
+    /**
+     * @return the last day (UTC) with a recorded login
+     */
+    public Optional<LocalDate> getLastLogin() {
+        return Optional.ofNullable(lastLogin).map(when -> when.atZone(ZoneOffset.UTC).toLocalDate());
     }
 
     /**
@@ -70,7 +76,8 @@ public final class Account {
      * @param limit          the time without login after which an account is unused
      */
     public Use getUse(Instant recordingSince, Instant now, Duration limit) {
-        final Instant oldest = now.minus(limit);
+        // The history keeps days
+        final Instant oldest = now.minus(limit).truncatedTo(ChronoUnit.DAYS);
         if (lastLogin != null && !lastLogin.isBefore(oldest)) {
             return Use.USED;
         }

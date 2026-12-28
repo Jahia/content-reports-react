@@ -9,6 +9,7 @@ import org.jahia.modules.contentreports.accessreview.ApiToken;
 import org.jahia.modules.contentreports.accessreview.RoleGrant;
 import org.jahia.modules.contentreports.accessreview.RoleHolder;
 import org.jahia.modules.contentreports.accessreview.RoleReview;
+import org.jahia.modules.contentreports.util.LogText;
 import org.jahia.services.content.JCRSessionFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -67,17 +68,17 @@ public abstract class GqlAccessReviewPage {
     @GraphQLName("csv")
     @GraphQLDescription("All the lines as CSV")
     public String getCsv() {
-        final String userName = JCRSessionFactory.getInstance().getCurrentUser().getUsername();
+        final String userName = LogText.of(JCRSessionFactory.getInstance().getCurrentUser().getUsername());
         LOGGER.info("Access review: export of {} lines ({}) by {}", total, getClass().getSimpleName(), userName);
-        return csv.get();
+        return GqlAccessReview.read(csv::get);
     }
 
     private static <T, R> List<R> rows(List<T> lines, Range range, Function<T, R> row) {
         return lines.stream().skip(range.offset).limit(range.limit).map(row).collect(Collectors.toList());
     }
 
-    private static String text(Optional<Instant> when) {
-        return when.map(Instant::toString).orElse(null);
+    private static String text(Optional<?> when) {
+        return when.map(Object::toString).orElse(null);
     }
 
     /** The lines of a page. */
@@ -363,7 +364,7 @@ public abstract class GqlAccessReviewPage {
 
         @GraphQLField
         @GraphQLName("lastLogin")
-        @GraphQLDescription("The last day with a recorded login, in ISO-8601, or null")
+        @GraphQLDescription("The last day (UTC) with a recorded login, such as 2027-01-31, or null")
         public String getLastLogin() {
             return text(account.getLastLogin());
         }

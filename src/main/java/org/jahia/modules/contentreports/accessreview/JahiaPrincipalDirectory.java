@@ -1,10 +1,12 @@
 package org.jahia.modules.contentreports.accessreview;
 
 import org.apache.commons.lang3.StringUtils;
+import org.jahia.modules.contentreports.util.LogText;
 import org.jahia.services.content.JCRContentUtils;
 import org.jahia.services.content.JCRNodeWrapper;
 import org.jahia.services.content.JCRSessionWrapper;
 import org.jahia.services.content.decorator.JCRGroupNode;
+import org.jahia.services.content.decorator.JCRUserNode;
 import org.jahia.services.usermanager.JahiaGroupManagerService;
 import org.jahia.services.usermanager.JahiaUserManagerService;
 import org.slf4j.Logger;
@@ -53,7 +55,9 @@ class JahiaPrincipalDirectory implements PrincipalDirectory {
 
     @Override
     public boolean isUser(String userPath) {
-        return users.lookupUserByPath(userPath, session) != null;
+        final JCRUserNode user = users.lookupUserByPath(userPath, session);
+        // A path such as /users/x/../root finds a user too, but the entries do not name it
+        return user != null && userPath.equals(user.getPath());
     }
 
     @Override
@@ -69,17 +73,18 @@ class JahiaPrincipalDirectory implements PrincipalDirectory {
     public Members getMembersOf(String groupPath) {
         final List<String> paths = new ArrayList<>();
         final List<String> missing = new ArrayList<>();
+        final String groupName = LogText.of(groupPath);
         boolean isComplete = false;
         try {
             final JCRGroupNode group = groups.lookupGroupByPath(groupPath, session);
             if (group == null) {
-                LOGGER.warn("Access review: the group {} cannot be read", groupPath);
+                LOGGER.warn("Access review: the group {} cannot be read", groupName);
             } else {
                 isComplete = readMembers(group.getNode(MEMBERS), paths, missing);
             }
         } catch (RepositoryException | RuntimeException e) {
             // One broken group must not stop the review
-            LOGGER.warn("Access review: the members of the group {} cannot be read", groupPath, e);
+            LOGGER.warn("Access review: the members of the group {} cannot be read", groupName, e);
         }
         return new Members(paths, missing, isComplete);
     }
@@ -128,7 +133,7 @@ class JahiaPrincipalDirectory implements PrincipalDirectory {
             }
             return true;
         } catch (RepositoryException | RuntimeException e) {
-            LOGGER.warn("Access review: the member {} of a group cannot be read", node.getPath(), e);
+            LOGGER.warn("Access review: the member {} of a group cannot be read", LogText.of(node.getPath()), e);
             return false;
         }
     }

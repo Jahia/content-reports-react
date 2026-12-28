@@ -215,6 +215,14 @@ class RoleReviewTest {
         assertTrue(review().getUsersWithARole().containsAll(Arrays.asList(BOB, "/users/cc/gone")));
     }
 
+    @Test
+    void reportsAMemberThatIsNoUserAndNoGroup() throws RepositoryException {
+        directory.group(EDITORS, "/sites/one/home", BOB);
+        grant("/sites/one", "g:editors", "editor");
+
+        assertEquals(Arrays.asList("UNREADABLE_GROUP " + EDITORS + " via " + EDITORS, "USER " + BOB + " via " + EDITORS), holdersOf("editor"));
+    }
+
     /** The pages of a table share the members, and each answer still names the groups that it could not read. */
     @Test
     void sharesTheMembersBetweenReviews() throws RepositoryException {

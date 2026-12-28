@@ -1,6 +1,8 @@
 package org.jahia.modules.contentreports.accessreview;
 
+import org.jahia.modules.contentreports.util.LogText;
 import org.jahia.services.content.JCRTemplate;
+import org.jahia.services.content.JCRValueWrapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,14 +25,19 @@ import java.util.Set;
  * Reads the access control entries of the two workspaces: a role that was removed and not published still
  * works on the live site.
  *
- * <p>The external entries are left out. Jahia creates them from the entry that gives the role, which is read.
+ * <p>Jahia creates external entries from the entry that gives the role. These are left out, because their source
+ * is read. An external entry without such a source gives a right too, so it is in the review: somebody can have
+ * written it by hand.
  */
 class AccessEntryReader {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AccessEntryReader.class);
     private static final List<String> WORKSPACES = Collections.unmodifiableList(Arrays.asList("default", "live"));
     private static final String TYPE_EXTERNAL = "jnt:externalAce";
-    private static final String GRANT = "GRANT";
+    private static final String DENY = "DENY";
+    private static final String ROLES = "j:roles";
+    private static final String SOURCES = "j:sourceAce";
+    private static final int PREFIX_LENGTH = 2;
 
     /** The entries, and the number of entries that could not be read: a review must not hide them. */
     static final class Result {
@@ -78,12 +85,11 @@ class AccessEntryReader {
         while (nodes.hasNext()) {
             final Node ace = nodes.nextNode();
             try {
-                if (!ace.isNodeType(TYPE_EXTERNAL)) {
-                    readEntry(ace).forEach(key -> workspacesByEntry.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(workspace));
-                }
-            } catch (RepositoryException e) {
+                readEntry(ace).forEach(key -> workspacesByEntry.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(workspace));
+            } catch (RepositoryException | RuntimeException e) {
+                // One broken entry must not stop the review
                 unreadable++;
-                LOGGER.warn("Access review: an entry of the workspace {} cannot be read", workspace, e);
+                LOGGER.warn("Access review: the entry {} of the workspace {} cannot be read", pathOf(ace), workspace, e);
             }
         }
         return unreadable;
@@ -92,12 +98,59 @@ class AccessEntryReader {
     private static List<List<Object>> readEntry(Node ace) throws RepositoryException {
         // The entry is in the j:acl node of the node that it protects
         final String nodePath = ace.getParent().getParent().getPath();
-        final String principal = ace.getProperty("j:principal").getString();
-        final boolean granted = GRANT.equals(ace.getProperty("j:aceType").getString());
+        final String principal = readPrincipal(ace);
+        final boolean isExternal = ace.isNodeType(TYPE_EXTERNAL);
+        final boolean granted = !DENY.equals(ace.getProperty("j:aceType").getString());
         final List<List<Object>> keys = new ArrayList<>();
-        for (Value role : ace.getProperty("j:roles").getValues()) {
-            keys.add(Arrays.asList(nodePath, principal, granted, role.getString()));
+        for (Value role : ace.getProperty(ROLES).getValues()) {
+            final String name = role.getString();
+            if (!isExternal) {
+                keys.add(Arrays.asList(nodePath, principal, granted, name));
+            } else if (!hasSource(ace, principal, name)) {
+                // Jahia names these permissions in the same way
+                keys.add(Arrays.asList(nodePath, principal, granted, name + "/" + ace.getProperty("j:externalPermissionsName").getString()));
+            }
         }
         return keys;
+    }
+
+    /** Jahia reads the first character and the text after the second one, whatever the second one is. */
+    private static String readPrincipal(Node ace) throws RepositoryException {
+        final String principal = ace.getProperty("j:principal").getString();
+        if (principal.length() <= PREFIX_LENGTH || principal.charAt(0) != 'u' && principal.charAt(0) != 'g') {
+            throw new RepositoryException("The entry names no user and no group");
+        }
+        return principal.charAt(0) + ":" + principal.substring(PREFIX_LENGTH);
+    }
+
+    private static boolean hasSource(Node external, String principal, String role) throws RepositoryException {
+        if (!external.hasProperty(SOURCES)) {
+            return false;
+        }
+        for (Value value : external.getProperty(SOURCES).getValues()) {
+            final Node source = ((JCRValueWrapper) value).getNode();
+            if (source != null && !source.isNodeType(TYPE_EXTERNAL) && principal.equals(readPrincipal(source)) && hasRole(source, role)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasRole(Node ace, String role) throws RepositoryException {
+        for (Value value : ace.getProperty(ROLES).getValues()) {
+            if (role.equals(value.getString())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String pathOf(Node node) {
+        try {
+            return LogText.of(node.getPath());
+        } catch (RepositoryException e) {
+            LOGGER.debug("No path", e);
+            return "without a path";
+        }
     }
 }

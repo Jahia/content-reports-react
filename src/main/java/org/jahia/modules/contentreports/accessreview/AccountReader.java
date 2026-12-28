@@ -10,6 +10,7 @@ import javax.jcr.NodeIterator;
 import javax.jcr.RepositoryException;
 import javax.jcr.query.Query;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -80,7 +81,7 @@ class AccountReader {
 
     /** An older login is the login of a deleted account that had the same path. */
     private static Instant loginOf(Instant lastLogin, Instant created) {
-        return lastLogin == null || created != null && lastLogin.isBefore(created) ? null : lastLogin;
+        return lastLogin == null || created != null && lastLogin.isBefore(created.truncatedTo(ChronoUnit.DAYS)) ? null : lastLogin;
     }
 
     /**

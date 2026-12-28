@@ -61,6 +61,9 @@ class RecentValueTest {
     void readsAgainAfterAClear() throws RepositoryException {
         value.get(reads::incrementAndGet);
         value.clear();
+        assertEquals(1, value.get(reads::incrementAndGet), "it was read a moment ago");
+        now = now.plus(RecentValue.MIN_AGE);
+        value.clear();
 
         assertEquals(2, value.get(reads::incrementAndGet));
     }

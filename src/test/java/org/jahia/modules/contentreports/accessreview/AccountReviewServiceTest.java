@@ -5,6 +5,7 @@ import org.jahia.services.content.JCRNodeIteratorWrapper;
 import org.jahia.services.content.JCRSessionWrapper;
 import org.jahia.services.content.JCRStoreProvider;
 import org.jahia.services.content.JCRTemplate;
+import org.jahia.services.query.QueryWrapper;
 import org.jahia.services.content.decorator.JCRUserNode;
 import org.jahia.services.usermanager.JahiaUserManagerService;
 import org.junit.jupiter.api.AfterEach;
@@ -13,9 +14,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
+import javax.jcr.Node;
 import javax.jcr.RepositoryException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
@@ -29,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -77,8 +82,8 @@ class AccountReviewServiceTest {
     void listsTheLocalUsersAndTheExternalUsersWithARole() throws RepositoryException {
         final AccountReview review = review();
 
-        assertEquals(Arrays.asList(ALICE + " false " + LOGIN, LDAP_BOB + " true -"), review.getAccounts().stream()
-                .map(account -> account.getPath() + " " + account.isExternal() + " " + account.getLastLogin().map(Instant::toString).orElse("-"))
+        assertEquals(Arrays.asList(ALICE + " false 2026-12-01", LDAP_BOB + " true -"), review.getAccounts().stream()
+                .map(account -> account.getPath() + " " + account.isExternal() + " " + account.getLastLogin().map(LocalDate::toString).orElse("-"))
                 .collect(Collectors.toList()));
         assertFalse(review.getTokens().isPresent());
         assertTrue(review.getMissingUsers().isEmpty());
@@ -108,6 +113,25 @@ class AccountReviewServiceTest {
     }
 
     @Test
+    void countsTheActiveTokensOfEachUser() throws RepositoryException {
+        final Node active = apiToken(true);
+        final Node stopped = apiToken(false);
+        final Node broken = mock(Node.class);
+        when(broken.getParent()).thenThrow(new RepositoryException("test"));
+        when(session.getWorkspace().getNodeTypeManager().hasNodeType("patnt:token")).thenReturn(true);
+        final JCRNodeIteratorWrapper found = iterator(Arrays.asList(active, stopped, broken));
+        final QueryWrapper tokenQuery = mock(QueryWrapper.class, Mockito.RETURNS_DEEP_STUBS);
+        when(tokenQuery.execute().getNodes()).thenReturn(found);
+        when(session.getWorkspace().getQueryManager().createQuery(contains("patnt:token"), anyString())).thenReturn(tokenQuery);
+
+        final AccountReview review = review();
+
+        assertEquals(Arrays.asList(1, 0), review.getAccounts().stream().map(Account::getActiveTokens).collect(Collectors.toList()));
+        assertEquals(2, review.getTokens().orElseThrow(AssertionError::new).size());
+        assertEquals(1, review.getGaps().getUnreadableTokens());
+    }
+
+    @Test
     void failsWhenTheUsersCannotBeListed() throws RepositoryException {
         when(session.getWorkspace().getQueryManager().createQuery(anyString(), anyString()).execute())
                 .thenThrow(new RepositoryException("no index"));
@@ -126,12 +150,28 @@ class AccountReviewServiceTest {
     }
 
     private void localUsers(JCRUserNode... nodes) throws RepositoryException {
-        final List<JCRUserNode> found = Arrays.asList(nodes);
-        final Iterator<JCRUserNode> iterator = found.iterator();
+        final JCRNodeIteratorWrapper result = iterator(Arrays.asList(nodes));
+        when(session.getWorkspace().getQueryManager().createQuery(anyString(), anyString()).execute().getNodes()).thenReturn(result);
+    }
+
+    private static JCRNodeIteratorWrapper iterator(List<? extends Node> nodes) {
+        final Iterator<? extends Node> iterator = nodes.iterator();
         final JCRNodeIteratorWrapper result = mock(JCRNodeIteratorWrapper.class);
         when(result.hasNext()).thenAnswer(call -> iterator.hasNext());
         when(result.nextNode()).thenAnswer(call -> iterator.next());
-        when(session.getWorkspace().getQueryManager().createQuery(anyString(), anyString()).execute().getNodes()).thenReturn(result);
+        return result;
+    }
+
+    private static Node apiToken(boolean isActive) throws RepositoryException {
+        final Node owner = mock(Node.class);
+        when(owner.getPath()).thenReturn(ALICE);
+        when(owner.getIdentifier()).thenReturn(ALICE);
+        when(owner.isNodeType("jnt:user")).thenReturn(true);
+        final Node node = mock(Node.class, Mockito.RETURNS_DEEP_STUBS);
+        when(node.getParent().getParent()).thenReturn(owner);
+        when(node.getProperty("jcr:created").getDate()).thenReturn(Calendar.getInstance());
+        when(node.getProperty("active").getBoolean()).thenReturn(isActive);
+        return node;
     }
 
     private static JCRUserNode user(String path, boolean isLocal) throws RepositoryException {

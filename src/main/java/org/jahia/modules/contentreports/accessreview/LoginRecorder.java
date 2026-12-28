@@ -1,6 +1,7 @@
 package org.jahia.modules.contentreports.accessreview;
 
 import org.apache.commons.lang3.StringUtils;
+import org.jahia.modules.contentreports.util.LogText;
 import org.jahia.services.usermanager.JahiaUser;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
@@ -17,6 +18,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
@@ -46,6 +48,7 @@ public class LoginRecorder implements EventHandler {
     private final Clock clock;
     private final Executor executor;
     private LoginHistory history;
+    private AccessReviewSettings settings;
     private RecordedDay recordedDay = new RecordedDay(LocalDate.MIN);
 
     public LoginRecorder() {
@@ -60,6 +63,11 @@ public class LoginRecorder implements EventHandler {
     @Reference
     public void setHistory(LoginHistory history) {
         this.history = history;
+    }
+
+    @Reference
+    public void setSettings(AccessReviewSettings settings) {
+        this.settings = settings;
     }
 
     @Activate
@@ -130,7 +138,7 @@ public class LoginRecorder implements EventHandler {
         } catch (RejectedExecutionException e) {
             recordedUsers.remove(userPath);
             history.noteLostLogin();
-            LOGGER.warn("Too many logins wait for the repository: the login of {} is not recorded", userPath);
+            LOGGER.warn("Too many logins wait for the repository: the login of {} is not recorded", LogText.of(userPath));
         }
     }
 
@@ -141,7 +149,7 @@ public class LoginRecorder implements EventHandler {
             // The next login of the user tries again
             recordedUsers.remove(userPath);
             history.noteLostLogin();
-            LOGGER.error("Unable to record the login of {}", userPath, e);
+            LOGGER.error("Unable to record the login of {}", LogText.of(userPath), e);
         }
     }
 
@@ -149,8 +157,25 @@ public class LoginRecorder implements EventHandler {
         final LocalDate today = now.atZone(ZoneOffset.UTC).toLocalDate();
         if (!today.equals(recordedDay.day)) {
             recordedDay = new RecordedDay(today);
+            deleteOldLogins(now);
         }
         return recordedDay.users;
+    }
+
+    /** Once a day, at the first login. */
+    private void deleteOldLogins(Instant now) {
+        final Instant limit = now.minus(settings.getLoginHistoryDays(), ChronoUnit.DAYS);
+        try {
+            executor.execute(() -> {
+                try {
+                    history.deleteBefore(limit);
+                } catch (RepositoryException | RuntimeException e) {
+                    LOGGER.error("Unable to delete the logins before {}. The first login of tomorrow tries again", limit, e);
+                }
+            });
+        } catch (RejectedExecutionException e) {
+            LOGGER.warn("Too many logins wait: the old logins are deleted tomorrow");
+        }
     }
 
     private static Executor createExecutor() {

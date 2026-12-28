@@ -55,8 +55,8 @@ public final class AccessReviewCsv {
         return Csv.row(headers) + lines.stream().map(line -> Csv.row(cells.apply(line))).collect(Collectors.joining());
     }
 
-    private static String text(Optional<Instant> when) {
-        return when.map(Instant::toString).orElse(null);
+    private static String text(Optional<?> when) {
+        return when.map(Object::toString).orElse(null);
     }
 
     private static String join(Collection<String> values) {

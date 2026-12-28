@@ -13,6 +13,7 @@ import org.mockito.Mockito;
 
 import javax.jcr.RepositoryException;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -31,7 +32,7 @@ class AccessEntryReaderTest {
     @Test
     void mergesTheWorkspacesAndSkipsTheDerivedEntries() throws RepositoryException {
         final AccessEntryReader.Result result = read(
-                Arrays.asList(ace("/sites/a", "u:bob", "GRANT", "editor", "reviewer"), external()),
+                Arrays.asList(ace("/sites/a", "u:bob", "GRANT", "editor", "reviewer"), external(ace("/sites/a", "u:bob", "GRANT", "reviewer", "editor"))),
                 Arrays.asList(ace("/sites/a", "u:bob", "GRANT", "editor"), ace("/sites/a", "u:bob", "DENY", "editor")));
 
         assertEquals(Arrays.asList("editor true [default, live]", "reviewer true [default]", "editor false [live]"),
@@ -50,6 +51,28 @@ class AccessEntryReaderTest {
 
         assertEquals(1, result.getEntries().size());
         assertEquals(1, result.getUnreadable());
+    }
+
+    /** Somebody who can write entries can hide a right in this way. */
+    @Test
+    void showsAnExternalEntryThatNoEntryExplains() throws RepositoryException {
+        final AccessEntryReader.Result result = read(
+                Arrays.asList(external(), external(ace("/sites/a", "u:alice", "GRANT", "editor")), external(ace("/sites/a", "u:bob", "GRANT", "reviewer"))),
+                Collections.singletonList(external((JCRNodeWrapper) null)));
+
+        assertEquals(Collections.singletonList("/modules u:bob editor/modules-access [default, live]"), result.getEntries().stream()
+                .map(e -> e.getNodePath() + " " + e.getPrincipal() + " " + e.getRole() + " " + e.getWorkspaces()).collect(Collectors.toList()));
+    }
+
+    /** Jahia ignores the second character. */
+    @Test
+    void readsThePrincipalLikeJahia() throws RepositoryException {
+        final AccessEntryReader.Result result = read(Arrays.asList(ace("/a", "uXbob", "GRANT", "editor"), ace("/a", "g-all", "GRANT", "editor"),
+                ace("/a", "x", "GRANT", "editor"), ace("/a", "", "GRANT", "editor"), ace("/a", "u:", "GRANT", "editor"), ace("/a", "bob", "GRANT", "editor")),
+                Collections.emptyList());
+
+        assertEquals(Arrays.asList("u:bob", "g:all"), result.getEntries().stream().map(AccessEntry::getPrincipal).collect(Collectors.toList()));
+        assertEquals(4, result.getUnreadable());
     }
 
     private static AccessEntryReader.Result read(List<JCRNodeWrapper> edit, List<JCRNodeWrapper> live) throws RepositoryException {
@@ -76,9 +99,20 @@ class AccessEntryReaderTest {
         return session;
     }
 
-    private static JCRNodeWrapper external() throws RepositoryException {
-        final JCRNodeWrapper ace = mock(JCRNodeWrapper.class);
+    private static JCRNodeWrapper external(JCRNodeWrapper... sources) throws RepositoryException {
+        final JCRNodeWrapper ace = ace("/modules", "u:bob", "GRANT", "editor");
         when(ace.isNodeType("jnt:externalAce")).thenReturn(true);
+        final JCRPropertyWrapper name = text("modules-access");
+        when(ace.getProperty("j:externalPermissionsName")).thenReturn(name);
+        final JCRValueWrapper[] values = new JCRValueWrapper[sources.length];
+        for (int i = 0; i < sources.length; i++) {
+            values[i] = mock(JCRValueWrapper.class);
+            when(values[i].getNode()).thenReturn(sources[i]);
+        }
+        final JCRPropertyWrapper property = mock(JCRPropertyWrapper.class);
+        when(property.getValues()).thenReturn(values);
+        when(ace.hasProperty("j:sourceAce")).thenReturn(sources.length > 0);
+        when(ace.getProperty("j:sourceAce")).thenReturn(property);
         return ace;
     }
 

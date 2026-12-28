@@ -61,7 +61,7 @@ public class GqlAccessReview {
 
     /** One view. */
     @FunctionalInterface
-    private interface View<T> {
+    interface View<T> {
         T read() throws RepositoryException;
     }
 
@@ -186,7 +186,7 @@ public class GqlAccessReview {
         return Duration.ofDays(days == null ? defaultDays : days);
     }
 
-    private static <T> T read(View<T> view) {
+    static <T> T read(View<T> view) {
         try {
             return view.read();
         } catch (BaseGqlClientException e) {

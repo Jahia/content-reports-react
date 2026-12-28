@@ -16,10 +16,12 @@ class RecentValue<T> {
         T read() throws RepositoryException;
     }
 
+    static final Duration MIN_AGE = Duration.ofSeconds(5);
+
     private final Duration maxAge;
     private final Clock clock;
     private SoftReference<T> value = new SoftReference<>(null);
-    private Instant readAt = Instant.MIN;
+    private Instant readAt = Instant.EPOCH;
 
     RecentValue(Duration maxAge, Clock clock) {
         this.maxAge = maxAge;
@@ -38,7 +40,12 @@ class RecentValue<T> {
         return read;
     }
 
+    /**
+     * The next get reads again, unless the value was read a moment ago: a request can ask for this many times.
+     */
     synchronized void clear() {
-        value = new SoftReference<>(null);
+        if (!clock.instant().isBefore(readAt.plus(MIN_AGE))) {
+            value = new SoftReference<>(null);
+        }
     }
 }

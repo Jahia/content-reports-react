@@ -18,15 +18,19 @@ public class AccessReviewSettings {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AccessReviewSettings.class);
     private static final int DEFAULT_UNUSED_AFTER_DAYS = 90;
+    private static final int DEFAULT_LOGIN_HISTORY_DAYS = 730;
     private static final int DEFAULT_TOKEN_MAX_AGE_DAYS = 365;
 
     private volatile int unusedAfterDays = DEFAULT_UNUSED_AFTER_DAYS;
     private volatile int tokenMaxAgeDays = DEFAULT_TOKEN_MAX_AGE_DAYS;
 
+    private volatile int loginHistoryDays = DEFAULT_LOGIN_HISTORY_DAYS;
+
     @Activate
     @Modified
     public void configure(Map<String, Object> properties) {
         unusedAfterDays = days(properties, "unusedAfterDays", DEFAULT_UNUSED_AFTER_DAYS);
+        loginHistoryDays = days(properties, "loginHistoryDays", DEFAULT_LOGIN_HISTORY_DAYS);
         tokenMaxAgeDays = days(properties, "tokenMaxAgeDays", DEFAULT_TOKEN_MAX_AGE_DAYS);
     }
 
@@ -42,6 +46,13 @@ public class AccessReviewSettings {
      */
     public int getTokenMaxAgeDays() {
         return tokenMaxAgeDays;
+    }
+
+    /**
+     * @return the number of days after which the last login of a user is deleted
+     */
+    public int getLoginHistoryDays() {
+        return loginHistoryDays;
     }
 
     public static boolean isValidDays(int days) {

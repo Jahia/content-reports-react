@@ -27,6 +27,11 @@ public interface LoginHistory {
     void recordLogin(String userPath, Instant when) throws RepositoryException;
 
     /**
+     * Deletes the dates before the limit, also those of deleted users, and notes that nothing older is known.
+     */
+    void deleteBefore(Instant limit) throws RepositoryException;
+
+    /**
      * Counts a login that could not be recorded.
      */
     void noteLostLogin();
@@ -47,12 +52,7 @@ public interface LoginHistory {
     Optional<Instant> getRecordingSince() throws RepositoryException;
 
     /**
-     * @return the time of the first login on the last day with a login, or empty when none is recorded
-     */
-    Optional<Instant> getLastLogin(String userPath) throws RepositoryException;
-
-    /**
-     * @return the last login of each path of a user. The user can be deleted since
+     * @return the start of the last day (UTC) with a login, for each path of a user. The user can be deleted since
      */
     Map<String, Instant> getLastLogins() throws RepositoryException;
 }

@@ -157,7 +157,7 @@ class JcrLoginHistoryTest {
         history.recordLogin(ALICE, MORNING);
 
         verify(login).setProperty("userPath", ALICE);
-        verify(login).setProperty(eq("lastLogin"), at(MORNING));
+        verify(login).setProperty(eq("lastLogin"), at(Instant.parse("2026-12-28T00:00:00Z")));
     }
 
     @Test
@@ -170,7 +170,7 @@ class JcrLoginHistoryTest {
 
         final Instant nextDay = Instant.parse("2026-12-29T00:30:00Z");
         history.recordLogin(ALICE, nextDay);
-        verify(login).setProperty(eq("lastLogin"), at(nextDay));
+        verify(login).setProperty(eq("lastLogin"), at(Instant.parse("2026-12-29T00:00:00Z")));
     }
 
     @Test
@@ -191,15 +191,6 @@ class JcrLoginHistoryTest {
     }
 
     @Test
-    void readsTheLastLogin() throws RepositoryException {
-        assertEquals(Optional.empty(), history.getLastLogin(ALICE));
-
-        existingLogin(MORNING);
-
-        assertEquals(Optional.of(MORNING), history.getLastLogin(ALICE));
-    }
-
-    @Test
     void readsTheStartOfTheRecording() throws RepositoryException {
         assertEquals(Optional.empty(), history.getRecordingSince());
 
@@ -209,6 +200,47 @@ class JcrLoginHistoryTest {
         when(root.getProperty("recordingSince")).thenReturn(since);
 
         assertEquals(Optional.of(MORNING), history.getRecordingSince());
+    }
+
+    @Test
+    void deletesTheOldLoginsAndNotesThatNothingOlderIsKnown() throws RepositoryException {
+        activeUntil(MORNING);
+        final JCRPropertyWrapper since = dateProperty(MORNING.minus(Duration.ofDays(900)));
+        when(root.getProperty("recordingSince")).thenReturn(since);
+        final JCRNodeIteratorWrapper records = mock(JCRNodeIteratorWrapper.class);
+        when(records.hasNext()).thenReturn(true, false);
+        when(records.nextNode()).thenReturn(login);
+        when(session.getWorkspace().getQueryManager().createQuery(
+                "SELECT * FROM [crnt:loginRecord] AS login WHERE login.[lastLogin] < CAST('2026-12-28T08:00:00.000Z' AS DATE)", "JCR-SQL2")
+                .execute().getNodes()).thenReturn(records);
+
+        history.deleteBefore(MORNING);
+
+        verify(login).remove();
+        verify(root).setProperty(eq("recordingSince"), at(MORNING));
+        verify(session).save();
+    }
+
+    @Test
+    void removesTheRightsThatWereAddedToTheHistory() throws RepositoryException {
+        activeUntil(MORNING);
+        final JCRNodeWrapper rights = mock(JCRNodeWrapper.class);
+        final JCRNodeWrapper external = mock(JCRNodeWrapper.class);
+        when(external.isNodeType("jnt:externalAce")).thenReturn(true);
+        final JCRNodeIteratorWrapper entries = mock(JCRNodeIteratorWrapper.class);
+        when(entries.hasNext()).thenReturn(true, false);
+        when(entries.nextNode()).thenReturn(external);
+        when(root.hasNode("j:acl")).thenReturn(true);
+        when(root.getNode("j:acl")).thenReturn(rights);
+        when(rights.hasNodes()).thenReturn(true);
+        when(rights.getNodes()).thenReturn(entries);
+        when(root.revokeAllRoles()).thenReturn(true, false);
+
+        history.start(MORNING);
+
+        verify(external).remove();
+        verify(root).revokeAllRoles();
+        assertThrows(RepositoryException.class, () -> history.start(MORNING), "the rights are still there");
     }
 
     private void activeUntil(Instant time) throws RepositoryException {

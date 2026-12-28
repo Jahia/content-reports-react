@@ -239,6 +239,9 @@ public final class RoleReview {
             final Optional<Kind> kind = kindOfPath(path);
             if (kind.isPresent()) {
                 members.add(new Member(kind.get(), path));
+            } else if (!PRINCIPAL_PATH.matcher(path).matches()) {
+                // Not a user and not a group: the review cannot say who gets the role
+                members.add(new Member(Kind.UNREADABLE_GROUP, groupPath));
             } else if (Principal.of(path).isGroup) {
                 collectMembers(path, visited, members);
             } else if (visited.add(path)) {

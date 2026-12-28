@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -19,7 +20,7 @@ class AccountTest {
     void comparesTheLastLoginWithTheLimit() {
         assertEquals(Use.USED, account(LONG_AGO, YESTERDAY).getUse(LONG_AGO, NOW, LIMIT));
         assertEquals(Use.USED, account(LONG_AGO, NOW.minus(LIMIT)).getUse(LONG_AGO, NOW, LIMIT));
-        assertEquals(Use.UNUSED, account(LONG_AGO, NOW.minus(LIMIT).minusSeconds(1)).getUse(LONG_AGO, NOW, LIMIT));
+        assertEquals(Use.UNUSED, account(LONG_AGO, NOW.minus(LIMIT).truncatedTo(ChronoUnit.DAYS).minusSeconds(1)).getUse(LONG_AGO, NOW, LIMIT));
     }
 
     @Test

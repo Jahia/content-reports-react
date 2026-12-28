@@ -81,13 +81,15 @@ The Content Report React module offers a modern, user-friendly interface for gen
   | Unused accounts | Each account with its last login. An account is "too early to tell" until the login history is long enough |
 
 - Each view has a CSV export of all its lines, with the same filters as the page
-- When something could not be read, the page shows a warning and the name of the CSV file ends with `-incomplete`. Do not use such a review as evidence
-- The data is read when the page opens, and kept in memory for one minute. **Read again** reads it again. The page shows the time of the data
+- When something could not be read, the page shows a warning and the name of the CSV file ends with `-incomplete`. Do not use such a review as evidence. The warning also counts the logins that this server could not record since the module started
+- A role such as `editor/site-access` comes from an external entry that has no source. Jahia does not create such an entry, so somebody can have written it by hand: check it
+- A token that can use `graphql` and whose owner is a full server administrator can read the review, also when the scope limits the nodes. To prevent it, exclude `graphql.AdminQuery.contentReportsAccessReview` from the scope
+- The data is read when the page opens, and kept in memory for one minute. **Read again** reads it again, at most every 5 seconds. The page shows the time of the data
 - Users of an external directory (LDAP for example) are in the review when they have a role, a token or a login in the history
 - The default limits are in [the configuration](#access-review-limits). The page can use other limits
 
 ### 🔐 Login History
-- The module records the last login of each user, at most once for each user and day (UTC). The access review uses it to find the accounts that nobody uses
+- The module records the day (UTC) of the last login of each user, without the time. The access review uses it to find the accounts that nobody uses
 - The date comes from the login event of Jahia. An account with no date is not always unused:
 
   | Way to log in | Recorded |
@@ -98,8 +100,9 @@ The Content Report React module offers a modern, user-friendly interface for gen
   | CAS and SPNEGO valves | No, because these valves do not send the event by default |
   | HTTP Basic and personal API tokens | No |
 
-- The history starts when the module starts for the first time, and has no logins for the time when the module is stopped
-- The dates are personal data. They are in `/settings/contentReportsLoginHistory`, in a folder that does not inherit the rights of its parent. The module does not delete the date of a user who is removed
+- The history starts when the module starts for the first time. It starts again when the module was stopped for more than one day, because the logins of that time are unknown. The accounts are then "too early to tell" until the history is long enough
+- The dates are personal data. They are in `/settings/contentReportsLoginHistory`, in a folder that does not inherit the rights of its parent. At each start, the module removes the access entries that were added to this folder
+- The module deletes a login after `loginHistoryDays` days (730 by default), also the login of a user who is removed. See [the configuration](#access-review-limits)
 
 ### ⚙️ System Reports
 - **Locked Content**: All content currently locked by users, showing creator, lock holder, and location
@@ -191,6 +194,7 @@ ignored, with a warning in the log.
 |---|---|---|
 | `unusedAfterDays` | `90` | An account without login for more than this number of days is unused |
 | `tokenMaxAgeDays` | `365` | An API token that is older than this number of days is old |
+| `loginHistoryDays` | `730` | The last login of a user is deleted after this number of days. Use a higher number than `unusedAfterDays` |
 
 ### Custom Reports
 

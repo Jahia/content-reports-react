@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -90,6 +91,16 @@ class LoginRecorderTest {
     }
 
     @Test
+    void deletesTheOldLoginsOnceADay() {
+        recorder.handleEvent(loginOf(ALICE));
+        recorder.handleEvent(loginOf("/users/bob"));
+        clock.now = Instant.parse("2026-12-29T00:00:01Z");
+        recorder.handleEvent(loginOf(ALICE));
+
+        assertEquals(Arrays.asList("2024-12-28T10:00:00Z", "2024-12-29T00:00:01Z"), history.deletions);
+    }
+
+    @Test
     void ignoresAnEventThatNamesNoUser() {
         recorder.handleEvent(new Event(LoginRecorder.TOPIC_LOGIN, Collections.emptyMap()));
         recorder.handleEvent(loginOf(null));
@@ -107,6 +118,7 @@ class LoginRecorderTest {
                 threads.add(Thread.currentThread().getName());
             }
         });
+        real.setSettings(new AccessReviewSettings());
 
         real.handleEvent(loginOf(ALICE));
 
@@ -131,6 +143,7 @@ class LoginRecorderTest {
         };
         final LoginRecorder real = new LoginRecorder();
         real.setHistory(slow);
+        real.setSettings(new AccessReviewSettings());
         for (int i = 0; i < 20; i++) {
             real.handleEvent(loginOf("/users/u" + i));
         }
@@ -151,6 +164,7 @@ class LoginRecorderTest {
     private LoginRecorder recorderWith(Executor executor) {
         final LoginRecorder created = new LoginRecorder(clock, executor);
         created.setHistory(history);
+        created.setSettings(new AccessReviewSettings());
         return created;
     }
 
@@ -163,7 +177,13 @@ class LoginRecorderTest {
     private static class FakeHistory implements LoginHistory {
         private final List<String> records = Collections.synchronizedList(new ArrayList<>());
         private RepositoryException failure;
+        private final List<String> deletions = new ArrayList<>();
         private int lost;
+
+        @Override
+        public void deleteBefore(Instant limit) {
+            deletions.add(limit.toString());
+        }
 
         @Override
         public void noteLostLogin() {
@@ -195,11 +215,6 @@ class LoginRecorderTest {
 
         @Override
         public Optional<Instant> getRecordingSince() {
-            return Optional.empty();
-        }
-
-        @Override
-        public Optional<Instant> getLastLogin(String userPath) {
             return Optional.empty();
         }
 
