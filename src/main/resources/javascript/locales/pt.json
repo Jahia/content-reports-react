@@ -405,6 +405,7 @@
         "title": "Esta revisão não está completa.",
         "entries": "Entradas de acesso que não foi possível ler: {{number}}",
         "tokens": "Tokens de API que não foi possível ler: {{number}}",
+        "logins": "Inícios de sessão que não foi possível registar: {{number}}. Algumas contas podem parecer não utilizadas",
         "groups": "Grupos cujos membros não foi possível ler: {{- groups}}"
       },
       "user": {
@@ -415,7 +416,9 @@
         "notFound": "Nenhum utilizador encontrado. Um utilizador de um diretório externo só é encontrado se tiver uma função, um token ou um início de sessão.",
         "choices": "Utilizadores encontrados",
         "caption": "Funções de {{- user}}",
-        "empty": "Este utilizador não tem nenhuma função."
+        "empty": "Este utilizador não tem nenhuma função.",
+        "required": "Introduza um nome de utilizador ou uma parte.",
+        "many": "São mostrados os primeiros {{number}} utilizadores. Introduza uma parte maior do nome para encontrar outros."
       },
       "role": {
         "caption": "Quem tem a função {{- role}}",
@@ -436,8 +439,9 @@
         "since": "Os inícios de sessão são registados desde {{- date}}. Uma conta sem início de sessão só é mostrada como não utilizada {{days}} dias após esta data.",
         "notRecording": "O registo dos inícios de sessão não começou: consulte o registo do servidor.",
         "limits": "HTTP Basic, os tokens de API, CAS e SPNEGO não são registados como inícios de sessão: verifique antes de bloquear uma conta.",
-        "missing": "Utilizadores que já não existem: {{number}}",
-        "missingHint": "Ainda têm uma função, um token ou um início de sessão registado. Foram eliminados, ou o seu diretório não responde."
+        "missing": "Utilizadores que o Jahia não encontra: {{number}}",
+        "missingHint": "Ainda têm uma função, um token ou um início de sessão registado. Foram eliminados, ou o seu diretório não responde: verifique antes de retirar os seus direitos.",
+        "noLogin": "Nenhum registado"
       },
       "columns": {
         "role": "Função",
@@ -492,6 +496,41 @@
         "USED": "Utilizada",
         "UNUSED": "Não utilizada",
         "UNKNOWN": "Demasiado cedo para saber"
+      },
+      "none": "Nenhum",
+      "error": "Não foi possível ler os dados. Tente de novo. Se o erro continuar, inicie sessão de novo ou consulte o registo do servidor.",
+      "exporting": "A preparar o ficheiro…",
+      "daysHint": "Um número inteiro de 1 a {{max}}.",
+      "glossary": {
+        "title": "Palavras desta página",
+        "workspace": {
+          "word": "Espaço de trabalho",
+          "meaning": "A cópia do conteúdo a que uma função se aplica. Edição é a cópia que os editores alteram. Live é a cópia que os visitantes veem."
+        },
+        "token": {
+          "word": "Token de API",
+          "meaning": "Uma chave que um programa usa em vez de um nome de utilizador e de uma palavra-passe. API significa interface de programação de aplicações."
+        },
+        "scope": {
+          "word": "Âmbito",
+          "meaning": "Uma parte do servidor que um token de API pode usar."
+        },
+        "csv": {
+          "word": "CSV",
+          "meaning": "Valores separados por vírgulas: um ficheiro de texto que as folhas de cálculo abrem."
+        },
+        "basic": {
+          "word": "HTTP Basic",
+          "meaning": "Uma forma de enviar o nome de utilizador e a palavra-passe com cada pedido. Os programas usam-na."
+        },
+        "cas": {
+          "word": "CAS",
+          "meaning": "Serviço central de autenticação: uma só página de início de sessão para várias aplicações."
+        },
+        "spnego": {
+          "word": "SPNEGO",
+          "meaning": "Uma forma de iniciar sessão com a sessão do computador, sem página de início de sessão."
+        }
       }
     }
   }

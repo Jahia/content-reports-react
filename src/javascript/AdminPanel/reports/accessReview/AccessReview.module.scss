@@ -36,6 +36,10 @@ $target: 44px;
     line-height: 1.5;
     padding: 32px;
 
+    @media (max-width: 480px) {
+        padding: 12px;
+    }
+
     p {
         margin: 0;
         max-width: 80ch;
@@ -81,6 +85,25 @@ $target: 44px;
         color: $accent;
         font-weight: 700;
     }
+
+    // Transparent borders become visible in this mode
+    @media (forced-colors: active) {
+        border-bottom-color: Canvas;
+
+        &[aria-selected='true'] {
+            border-bottom-color: Highlight;
+        }
+    }
+}
+
+.hidden {
+    clip-path: inset(50%);
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
 }
 
 .panel {
@@ -191,12 +214,13 @@ $target: 44px;
     margin: 0;
     max-height: 320px;
     overflow-y: auto;
-    padding: 4px;
+    // Room for the focus mark
+    padding: 6px;
 }
 
 .choice {
     background: #fff;
-    border: 1px solid $line;
+    border: 1px solid $control-border;
     border-radius: 4px;
     color: $accent;
     cursor: pointer;
@@ -213,7 +237,7 @@ $target: 44px;
         background: $light;
     }
 
-    &[aria-pressed='true'] {
+    &[aria-current='true'] {
         border: 3px solid $accent;
         font-weight: 700;
     }
@@ -272,6 +296,10 @@ $target: 44px;
         vertical-align: top;
     }
 
+    td {
+        min-width: 12ch;
+    }
+
     thead th {
         background: $light;
         font-weight: 700;
@@ -285,6 +313,17 @@ $target: 44px;
 }
 
 .details {
+    margin-top: 16px;
+
+    dt {
+        font-weight: 600;
+    }
+
+    dd {
+        margin: 0 0 12px;
+        max-width: 80ch;
+    }
+
     summary {
         cursor: pointer;
         font-weight: 600;

@@ -405,6 +405,7 @@
         "title": "Cette revue n'est pas complète.",
         "entries": "Entrées de droits impossibles à lire : {{number}}",
         "tokens": "Jetons d'API impossibles à lire : {{number}}",
+        "logins": "Connexions impossibles à enregistrer : {{number}}. Des comptes peuvent sembler inutilisés",
         "groups": "Groupes dont les membres sont impossibles à lire : {{- groups}}"
       },
       "user": {
@@ -415,7 +416,9 @@
         "notFound": "Aucun utilisateur trouvé. Un utilisateur d'un annuaire externe n'est trouvé que s'il a un rôle, un jeton ou une connexion.",
         "choices": "Utilisateurs trouvés",
         "caption": "Rôles de {{- user}}",
-        "empty": "Cet utilisateur n'a aucun rôle."
+        "empty": "Cet utilisateur n'a aucun rôle.",
+        "required": "Saisissez un nom d'utilisateur ou une partie du nom.",
+        "many": "Les {{number}} premiers utilisateurs sont affichés. Saisissez une plus grande partie du nom pour en trouver d'autres."
       },
       "role": {
         "caption": "Qui a le rôle {{- role}}",
@@ -436,8 +439,9 @@
         "since": "Les connexions sont enregistrées depuis le {{- date}}. Un compte sans connexion n'est indiqué comme inutilisé que {{days}} jours après cette date.",
         "notRecording": "L'enregistrement des connexions n'a pas démarré : consultez le journal du serveur.",
         "limits": "HTTP Basic, les jetons d'API, CAS et SPNEGO ne sont pas enregistrés comme des connexions : vérifiez avant de verrouiller un compte.",
-        "missing": "Utilisateurs qui n'existent plus : {{number}}",
-        "missingHint": "Ils ont encore un rôle, un jeton ou une connexion enregistrée. Ils sont supprimés, ou leur annuaire ne répond pas."
+        "missing": "Utilisateurs que Jahia ne trouve pas : {{number}}",
+        "missingHint": "Ils ont encore un rôle, un jeton ou une connexion enregistrée. Ils sont supprimés, ou leur annuaire ne répond pas : vérifiez avant de retirer leurs droits.",
+        "noLogin": "Aucune enregistrée"
       },
       "columns": {
         "role": "Rôle",
@@ -492,6 +496,41 @@
         "USED": "Utilisé",
         "UNUSED": "Inutilisé",
         "UNKNOWN": "Trop tôt pour le dire"
+      },
+      "none": "Aucun",
+      "error": "Les données n'ont pas pu être lues. Réessayez. Si l'erreur persiste, reconnectez-vous ou consultez le journal du serveur.",
+      "exporting": "Préparation du fichier…",
+      "daysHint": "Un nombre entier de 1 à {{max}}.",
+      "glossary": {
+        "title": "Les mots de cette page",
+        "workspace": {
+          "word": "Espace de travail",
+          "meaning": "La copie du contenu à laquelle un rôle s'applique. Édition est la copie que les rédacteurs modifient. Live est la copie que les visiteurs voient."
+        },
+        "token": {
+          "word": "Jeton d'API",
+          "meaning": "Une clé qu'un programme utilise à la place d'un nom d'utilisateur et d'un mot de passe. API signifie interface de programmation."
+        },
+        "scope": {
+          "word": "Portée",
+          "meaning": "Une partie du serveur qu'un jeton d'API peut utiliser."
+        },
+        "csv": {
+          "word": "CSV",
+          "meaning": "Valeurs séparées par des virgules : un fichier texte que les tableurs ouvrent."
+        },
+        "basic": {
+          "word": "HTTP Basic",
+          "meaning": "Une façon d'envoyer le nom d'utilisateur et le mot de passe à chaque requête. Des programmes l'utilisent."
+        },
+        "cas": {
+          "word": "CAS",
+          "meaning": "Service central d'authentification : une seule page de connexion pour plusieurs applications."
+        },
+        "spnego": {
+          "word": "SPNEGO",
+          "meaning": "Une façon de se connecter avec la session de l'ordinateur, sans page de connexion."
+        }
       }
     }
   }

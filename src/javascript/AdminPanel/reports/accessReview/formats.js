@@ -4,15 +4,18 @@ const FULL_ADMINISTRATOR = '#full-administrator';
  * @param {string|null} isoDate
  * @param {string} language the language of the page
  * @param {boolean} withTime
- * @returns {string} the date for a reader, or a dash
+ * @returns {string|null} the date for a reader
  */
 export const formatDate = (isoDate, language, withTime = false) => {
     if (!isoDate) {
-        return '–';
+        return null;
     }
 
     return new Intl.DateTimeFormat(language?.replace('_', '-'), {dateStyle: 'medium', ...(withTime && {timeStyle: 'short'})}).format(new Date(isoDate));
 };
+
+/** The part of a file name that says which user or role the file is about. */
+export const fileNamePart = name => (name || '').replace(/[^\p{L}\p{N}._-]+/gu, '');
 
 export const formatRole = (role, t) => role === FULL_ADMINISTRATOR ? t('accessReview.fullAdministrator') : role;
 

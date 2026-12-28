@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import {useTranslation} from 'react-i18next';
 import {PAGE_SIZE} from './useReviewView';
 import {formatDate} from './formats';
+import ErrorMessage from './ErrorMessage';
 import styles from './AccessReview.module.scss';
 
 // The page shows one table at a time
@@ -15,11 +16,12 @@ const Gaps = ({gaps}) => {
     }
 
     return (
-        <div className={styles.warning} role="alert">
+        <div className={styles.warning}>
             <strong>{t('accessReview.gaps.title')}</strong>
             <ul>
                 {gaps.unreadableEntries > 0 && <li>{t('accessReview.gaps.entries', {number: gaps.unreadableEntries})}</li>}
                 {gaps.unreadableTokens > 0 && <li>{t('accessReview.gaps.tokens', {number: gaps.unreadableTokens})}</li>}
+                {gaps.lostLogins > 0 && <li>{t('accessReview.gaps.logins', {number: gaps.lostLogins})}</li>}
                 {gaps.unreadableGroups.length > 0 && <li>{t('accessReview.gaps.groups', {groups: gaps.unreadableGroups.join(', ')})}</li>}
             </ul>
         </div>
@@ -31,49 +33,65 @@ Gaps.propTypes = {
         complete: PropTypes.bool,
         unreadableEntries: PropTypes.number,
         unreadableTokens: PropTypes.number,
+        lostLogins: PropTypes.number,
         unreadableGroups: PropTypes.arrayOf(PropTypes.string)
     }).isRequired
 };
 
 /** The button stays in the tab order when it has nothing to do: the focus is not lost on the last page. */
-const PageButton = ({label, isOff, onClick}) => (
+const ActionButton = ({label, isOff, onClick}) => (
     <button type="button" className={styles.secondaryButton} aria-disabled={isOff} onClick={isOff ? undefined : onClick}>
         {label}
     </button>
 );
 
-PageButton.propTypes = {
+ActionButton.propTypes = {
     label: PropTypes.string.isRequired,
     isOff: PropTypes.bool.isRequired,
     onClick: PropTypes.func.isRequired
 };
 
+/** The message that a screen reader announces: the region stays, only its text changes. */
+const statusOf = ({page, offset, isLoading, isLoaded, isExporting}, emptyText, t) => {
+    if (isLoading) {
+        return t('accessReview.loading');
+    }
+
+    if (isExporting) {
+        return t('accessReview.exporting');
+    }
+
+    if (!isLoaded) {
+        return '';
+    }
+
+    const total = page?.total || 0;
+    const lines = total > 0 ? t('accessReview.lines', {from: offset + 1, to: Math.min(offset + PAGE_SIZE, total), total}) : emptyText;
+    return !page || page.gaps.complete ? lines : `${lines} ${t('accessReview.gaps.title')}`;
+};
+
 /** The table of a view, with its pages, its export and its warnings. */
 const ReviewResult = ({view, caption, columns, emptyText}) => {
     const {t, i18n} = useTranslation('contentReportReact');
-    const {page, offset, error, isLoading} = view;
+    const {page, offset, error, isLoading, isExporting} = view;
     const total = page?.total || 0;
     const last = Math.min(offset + PAGE_SIZE, total);
 
     return (
-        <div aria-busy={isLoading}>
-            <p className={styles.status} role="status">
-                {isLoading && t('accessReview.loading')}
-                {!isLoading && page && total > 0 && t('accessReview.lines', {from: offset + 1, to: last, total})}
-                {!isLoading && page && total === 0 && emptyText}
-            </p>
-            {error && <div className={styles.error} role="alert">{error.message}</div>}
+        <div>
+            <p className={styles.status} role="status">{statusOf(view, emptyText, t)}</p>
+            {error && <ErrorMessage error={error}/>}
             {page && <Gaps gaps={page.gaps}/>}
-            {page && (
+            {(page || error) && (
                 <div className={styles.toolbar}>
-                    <span className={styles.hint}>{t('accessReview.readAt', {date: formatDate(page.readAt, i18n.language, true)})}</span>
+                    {page && <span className={styles.hint}>{t('accessReview.readAt', {date: formatDate(page.readAt, i18n.language, true)})}</span>}
                     <button type="button" className={styles.secondaryButton} onClick={view.refresh}>{t('accessReview.refresh')}</button>
-                    {total > 0 && <button type="button" className={styles.secondaryButton} onClick={view.exportCsv}>{t('accessReview.export')}</button>}
+                    {total > 0 && <ActionButton label={t('accessReview.export')} isOff={isExporting} onClick={view.exportCsv}/>}
                 </div>
             )}
             {page && total > 0 && (
                 // The table can be wider than the page: the keyboard scrolls it when it has the focus
-                <div className={styles.tableRegion} role="region" aria-labelledby={CAPTION_ID} tabIndex={0}>
+                <div className={styles.tableRegion} role="region" aria-busy={isLoading} aria-labelledby={CAPTION_ID} tabIndex={0}>
                     <table className={styles.table}>
                         <caption id={CAPTION_ID}>{caption}</caption>
                         <thead>
@@ -94,9 +112,9 @@ const ReviewResult = ({view, caption, columns, emptyText}) => {
             )}
             {total > PAGE_SIZE && (
                 <nav className={styles.toolbar} aria-label={t('accessReview.pages')}>
-                    <PageButton label={t('accessReview.previous')} isOff={isLoading || offset === 0} onClick={() => view.goTo(offset - PAGE_SIZE)}/>
+                    <ActionButton label={t('accessReview.previous')} isOff={isLoading || offset === 0} onClick={() => view.goTo(offset - PAGE_SIZE)}/>
                     <span>{t('accessReview.page', {page: (offset / PAGE_SIZE) + 1, pages: Math.ceil(total / PAGE_SIZE)})}</span>
-                    <PageButton label={t('accessReview.next')} isOff={isLoading || last >= total} onClick={() => view.goTo(offset + PAGE_SIZE)}/>
+                    <ActionButton label={t('accessReview.next')} isOff={isLoading || last >= total} onClick={() => view.goTo(offset + PAGE_SIZE)}/>
                 </nav>
             )}
         </div>
@@ -109,6 +127,8 @@ ReviewResult.propTypes = {
         offset: PropTypes.number,
         error: PropTypes.instanceOf(Error),
         isLoading: PropTypes.bool,
+        isLoaded: PropTypes.bool,
+        isExporting: PropTypes.bool,
         goTo: PropTypes.func,
         refresh: PropTypes.func,
         exportCsv: PropTypes.func

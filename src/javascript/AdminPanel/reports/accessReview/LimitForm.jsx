@@ -1,9 +1,9 @@
 import React, {useState} from 'react';
 import PropTypes from 'prop-types';
 import {useTranslation} from 'react-i18next';
+import TextField from './TextField';
 import styles from './AccessReview.module.scss';
 
-const DAYS_ID = 'content-reports-access-review-days';
 const MAX_DAYS = 36500;
 
 const isValid = days => /^\d+$/.test(days) && Number(days) >= 1 && Number(days) <= MAX_DAYS;
@@ -14,10 +14,12 @@ const LimitForm = ({daysLabel, onlyLabel, filters, onApply}) => {
     const [days, setDays] = useState(String(filters.days));
     const [isOnly, setOnly] = useState(filters.isOnly);
     const [hasError, setHasError] = useState(false);
+    const [attempt, setAttempt] = useState(0);
 
     const handleSubmit = event => {
         event.preventDefault();
         setHasError(!isValid(days));
+        setAttempt(attempt + 1);
         if (isValid(days)) {
             onApply({days: Number(days), isOnly});
         }
@@ -25,21 +27,16 @@ const LimitForm = ({daysLabel, onlyLabel, filters, onApply}) => {
 
     return (
         <form noValidate className={styles.toolbar} onSubmit={handleSubmit}>
-            <div className={styles.field}>
-                <label htmlFor={DAYS_ID}>{daysLabel}</label>
-                {hasError && <span id={`${DAYS_ID}-error`} className={styles.fieldError} role="alert">{t('accessReview.daysError', {max: MAX_DAYS})}</span>}
-                <input
-                    type="text"
-                    inputMode="numeric"
-                    id={DAYS_ID}
-                    className={styles.input}
-                    autoComplete="off"
-                    aria-invalid={hasError}
-                    aria-describedby={hasError ? `${DAYS_ID}-error` : undefined}
-                    value={days}
-                    onChange={event => setDays(event.target.value.trim())}
-                />
-            </div>
+            <TextField
+                id="content-reports-access-review-days"
+                label={daysLabel}
+                hint={t('accessReview.daysHint', {max: MAX_DAYS})}
+                error={hasError ? t('accessReview.daysError', {max: MAX_DAYS}) : undefined}
+                attempt={attempt}
+                inputMode="numeric"
+                value={days}
+                onChange={text => setDays(text.trim())}
+            />
             <label className={styles.checkbox}>
                 <input type="checkbox" checked={isOnly} onChange={event => setOnly(event.target.checked)}/>
                 {onlyLabel}

@@ -406,6 +406,7 @@
         "title": "This review is not complete.",
         "entries": "Access entries that could not be read: {{number}}",
         "tokens": "API tokens that could not be read: {{number}}",
+        "logins": "Logins that could not be recorded: {{number}}. Some accounts can look unused",
         "groups": "Groups whose members could not be read: {{- groups}}"
       },
       "user": {
@@ -416,7 +417,9 @@
         "notFound": "No user found. A user of an external directory is found only with a role, a token or a login.",
         "choices": "Users found",
         "caption": "Roles of {{- user}}",
-        "empty": "This user has no role."
+        "empty": "This user has no role.",
+        "required": "Enter a user name or a part of it.",
+        "many": "The first {{number}} users are shown. Enter more of the name to find other users."
       },
       "role": {
         "caption": "Who has the role {{- role}}",
@@ -437,8 +440,9 @@
         "since": "Logins are recorded since {{- date}}. An account without login is shown as unused only {{days}} days after this date.",
         "notRecording": "The recording of logins did not start: see the log of the server.",
         "limits": "HTTP Basic, API tokens, CAS and SPNEGO are not recorded as logins: check before you lock an account.",
-        "missing": "Users that no longer exist: {{number}}",
-        "missingHint": "They still have a role, a token or a recorded login. They are deleted, or their directory does not answer."
+        "missing": "Users that Jahia does not find: {{number}}",
+        "missingHint": "They still have a role, a token or a recorded login. They are deleted, or their directory does not answer: check before you remove their rights.",
+        "noLogin": "None recorded"
       },
       "columns": {
         "role": "Role",
@@ -493,6 +497,41 @@
         "USED": "Used",
         "UNUSED": "Unused",
         "UNKNOWN": "Too early to tell"
+      },
+      "none": "None",
+      "error": "The data could not be read. Try again. If the error stays, log in again or see the log of the server.",
+      "exporting": "Preparing the file…",
+      "daysHint": "A whole number from 1 to {{max}}.",
+      "glossary": {
+        "title": "Words on this page",
+        "workspace": {
+          "word": "Workspace",
+          "meaning": "The copy of the content that a role applies to. Edit is the copy that editors change. Live is the copy that visitors see."
+        },
+        "token": {
+          "word": "API token",
+          "meaning": "A key that a program uses in place of a user name and a password. API means application programming interface."
+        },
+        "scope": {
+          "word": "Scope",
+          "meaning": "A part of the server that an API token can use."
+        },
+        "csv": {
+          "word": "CSV",
+          "meaning": "Comma-separated values: a text file that spreadsheet programs open."
+        },
+        "basic": {
+          "word": "HTTP Basic",
+          "meaning": "A way to send the user name and the password with each request. Programs use it."
+        },
+        "cas": {
+          "word": "CAS",
+          "meaning": "Central Authentication Service: one login page for several applications."
+        },
+        "spnego": {
+          "word": "SPNEGO",
+          "meaning": "A way to log in with the session of the computer, without a login page."
+        }
       }
     }
   }

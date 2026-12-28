@@ -4,7 +4,7 @@ import {useTranslation} from 'react-i18next';
 import {ACCESS_REVIEW_ROLE_QUERY} from '../../../graphql/accessReviewQueries';
 import ReviewResult from './ReviewResult';
 import {useReviewView} from './useReviewView';
-import {entryColumns, formatRole} from './formats';
+import {entryColumns, fileNamePart, formatRole} from './formats';
 import styles from './AccessReview.module.scss';
 
 const ROLE_ID = 'content-reports-access-review-role';
@@ -13,7 +13,7 @@ const RoleView = ({executeQuery, roles}) => {
     const {t} = useTranslation('contentReportReact');
     // The first role stands for the full administrators
     const [role, setRole] = useState(roles[0]);
-    const view = useReviewView({executeQuery, query: ACCESS_REVIEW_ROLE_QUERY, fileName: 'role-holders', filters: {role}});
+    const view = useReviewView({executeQuery, query: ACCESS_REVIEW_ROLE_QUERY, fileName: `role-${fileNamePart(role)}`, filters: {role}});
 
     return (
         <>

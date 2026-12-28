@@ -405,6 +405,7 @@
         "title": "Questa revisione non è completa.",
         "entries": "Voci di accesso che non è stato possibile leggere: {{number}}",
         "tokens": "Token API che non è stato possibile leggere: {{number}}",
+        "logins": "Accessi che non è stato possibile registrare: {{number}}. Alcuni account possono sembrare inutilizzati",
         "groups": "Gruppi di cui non è stato possibile leggere i membri: {{- groups}}"
       },
       "user": {
@@ -415,7 +416,9 @@
         "notFound": "Nessun utente trovato. Un utente di una directory esterna viene trovato solo se ha un ruolo, un token o un accesso.",
         "choices": "Utenti trovati",
         "caption": "Ruoli di {{- user}}",
-        "empty": "Questo utente non ha alcun ruolo."
+        "empty": "Questo utente non ha alcun ruolo.",
+        "required": "Inserire un nome utente o una sua parte.",
+        "many": "Vengono mostrati i primi {{number}} utenti. Inserire una parte più lunga del nome per trovarne altri."
       },
       "role": {
         "caption": "Chi ha il ruolo {{- role}}",
@@ -436,8 +439,9 @@
         "since": "Gli accessi sono registrati dal {{- date}}. Un account senza accesso viene indicato come inutilizzato solo {{days}} giorni dopo questa data.",
         "notRecording": "La registrazione degli accessi non è iniziata: vedere il log del server.",
         "limits": "HTTP Basic, i token API, CAS e SPNEGO non vengono registrati come accessi: verificare prima di bloccare un account.",
-        "missing": "Utenti che non esistono più: {{number}}",
-        "missingHint": "Hanno ancora un ruolo, un token o un accesso registrato. Sono stati eliminati, o la loro directory non risponde."
+        "missing": "Utenti che Jahia non trova: {{number}}",
+        "missingHint": "Hanno ancora un ruolo, un token o un accesso registrato. Sono stati eliminati, o la loro directory non risponde: verificare prima di rimuovere i loro diritti.",
+        "noLogin": "Nessuno registrato"
       },
       "columns": {
         "role": "Ruolo",
@@ -492,6 +496,41 @@
         "USED": "Usato",
         "UNUSED": "Inutilizzato",
         "UNKNOWN": "Troppo presto per dirlo"
+      },
+      "none": "Nessuno",
+      "error": "Non è stato possibile leggere i dati. Riprovare. Se l'errore rimane, accedere di nuovo o vedere il log del server.",
+      "exporting": "Preparazione del file…",
+      "daysHint": "Un numero intero da 1 a {{max}}.",
+      "glossary": {
+        "title": "Parole di questa pagina",
+        "workspace": {
+          "word": "Area di lavoro",
+          "meaning": "La copia dei contenuti a cui si applica un ruolo. Modifica è la copia che i redattori cambiano. Live è la copia che i visitatori vedono."
+        },
+        "token": {
+          "word": "Token API",
+          "meaning": "Una chiave che un programma usa al posto di nome utente e password. API significa interfaccia di programmazione delle applicazioni."
+        },
+        "scope": {
+          "word": "Ambito",
+          "meaning": "Una parte del server che un token API può usare."
+        },
+        "csv": {
+          "word": "CSV",
+          "meaning": "Valori separati da virgole: un file di testo che i fogli di calcolo aprono."
+        },
+        "basic": {
+          "word": "HTTP Basic",
+          "meaning": "Un modo di inviare nome utente e password con ogni richiesta. Lo usano i programmi."
+        },
+        "cas": {
+          "word": "CAS",
+          "meaning": "Servizio centrale di autenticazione: una sola pagina di accesso per più applicazioni."
+        },
+        "spnego": {
+          "word": "SPNEGO",
+          "meaning": "Un modo di accedere con la sessione del computer, senza pagina di accesso."
+        }
       }
     }
   }

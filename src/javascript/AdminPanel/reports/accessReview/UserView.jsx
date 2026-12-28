@@ -1,63 +1,93 @@
-import React, {useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import PropTypes from 'prop-types';
 import {useTranslation} from 'react-i18next';
 import {ACCESS_REVIEW_USER_QUERY, ACCESS_REVIEW_USERS_QUERY} from '../../../graphql/accessReviewQueries';
+import ErrorMessage from './ErrorMessage';
 import ReviewResult from './ReviewResult';
+import TextField from './TextField';
 import {useReviewView} from './useReviewView';
-import {entryColumns, formatRole} from './formats';
+import {entryColumns, fileNamePart, formatRole} from './formats';
 import styles from './AccessReview.module.scss';
 
-const SEARCH_ID = 'content-reports-access-review-search';
+// The server gives no more users than this
+const MAX_USERS = 20;
 const NO_SEARCH = {users: null, error: null, isLoading: false};
+
+const foundText = (users, t) => {
+    if (users.length === 0) {
+        return t('accessReview.user.notFound');
+    }
+
+    return users.length < MAX_USERS ? t('accessReview.user.found', {number: users.length}) : t('accessReview.user.many', {number: MAX_USERS});
+};
 
 const UserView = ({executeQuery}) => {
     const {t} = useTranslation('contentReportReact');
     const [text, setText] = useState('');
+    const [hasError, setHasError] = useState(false);
+    const [attempt, setAttempt] = useState(0);
     const [search, setSearch] = useState(NO_SEARCH);
     const [userPath, setUserPath] = useState(null);
-    const view = useReviewView({executeQuery, query: ACCESS_REVIEW_USER_QUERY, fileName: 'user-roles', filters: userPath && {userPath}});
+    const lastSearch = useRef(0);
+    const view = useReviewView({
+        executeQuery,
+        query: ACCESS_REVIEW_USER_QUERY,
+        fileName: `user-${fileNamePart(userPath?.split('/').pop())}`,
+        filters: userPath && {userPath}
+    });
+
+    useEffect(() => () => {
+        lastSearch.current += 1;
+    }, []);
 
     const handleSearch = async event => {
         event.preventDefault();
+        const name = text.trim();
+        setHasError(!name);
+        setAttempt(attempt + 1);
+        if (!name) {
+            return;
+        }
+
+        lastSearch.current += 1;
+        const request = lastSearch.current;
+        // An answer that arrives after a newer search is dropped
+        const update = change => request === lastSearch.current && setSearch({...NO_SEARCH, ...change});
         setUserPath(null);
-        setSearch({...NO_SEARCH, isLoading: true});
+        update({isLoading: true});
         try {
-            const data = await executeQuery(ACCESS_REVIEW_USERS_QUERY, {search: text});
-            setSearch({...NO_SEARCH, users: data?.admin?.contentReportsAccessReview?.users || []});
+            const data = await executeQuery(ACCESS_REVIEW_USERS_QUERY, {search: name});
+            update({users: data?.admin?.contentReportsAccessReview?.users || []});
         } catch (error) {
-            setSearch({...NO_SEARCH, error});
+            update({error});
         }
     };
 
     return (
         <>
-            <form className={styles.toolbar} role="search" onSubmit={handleSearch}>
-                <div className={styles.field}>
-                    <label htmlFor={SEARCH_ID}>{t('accessReview.user.search')}</label>
-                    <span id={`${SEARCH_ID}-hint`} className={styles.hint}>{t('accessReview.user.hint')}</span>
-                    <input
-                        required
-                        type="text"
-                        id={SEARCH_ID}
-                        className={styles.input}
-                        autoComplete="off"
-                        aria-describedby={`${SEARCH_ID}-hint`}
-                        value={text}
-                        onChange={event => setText(event.target.value)}
-                    />
-                </div>
+            <form noValidate className={styles.toolbar} role="search" onSubmit={handleSearch}>
+                <TextField
+                    id="content-reports-access-review-search"
+                    label={t('accessReview.user.search')}
+                    hint={t('accessReview.user.hint')}
+                    error={hasError ? t('accessReview.user.required') : undefined}
+                    attempt={attempt}
+                    value={text}
+                    onChange={setText}
+                />
                 <button type="submit" className={styles.primaryButton}>{t('accessReview.user.find')}</button>
             </form>
             <p className={styles.status} role="status">
                 {search.isLoading && t('accessReview.loading')}
-                {search.users && (search.users.length > 0 ? t('accessReview.user.found', {number: search.users.length}) : t('accessReview.user.notFound'))}
+                {search.users && foundText(search.users, t)}
             </p>
-            {search.error && <div className={styles.error} role="alert">{search.error.message}</div>}
+            {search.error && <ErrorMessage error={search.error}/>}
             {search.users?.length > 0 && (
-                <ul className={styles.choices} aria-label={t('accessReview.user.choices')}>
+                // Safari needs the role: it takes a list without bullets for plain text
+                <ul className={styles.choices} role="list" aria-label={t('accessReview.user.choices')}>
                     {search.users.map(path => (
                         <li key={path}>
-                            <button type="button" className={styles.choice} aria-pressed={path === userPath} onClick={() => setUserPath(path)}>{path}</button>
+                            <button type="button" className={styles.choice} aria-current={path === userPath ? 'true' : undefined} onClick={() => setUserPath(path)}>{path}</button>
                         </li>
                     ))}
                 </ul>

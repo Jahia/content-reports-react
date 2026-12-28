@@ -38,8 +38,8 @@ const AccountView = ({executeQuery, unusedAfterDays}) => {
                 columns={[
                     {key: 'path', label: t('accessReview.columns.user'), render: row => row.path},
                     {key: 'use', label: t('accessReview.columns.use'), render: row => t(`accessReview.uses.${row.use}`)},
-                    {key: 'lastLogin', label: t('accessReview.columns.lastLogin'), render: row => formatDate(row.lastLogin, i18n.language)},
-                    {key: 'created', label: t('accessReview.columns.created'), render: row => formatDate(row.created, i18n.language)},
+                    {key: 'lastLogin', label: t('accessReview.columns.lastLogin'), render: row => formatDate(row.lastLogin, i18n.language) || t('accessReview.accounts.noLogin')},
+                    {key: 'created', label: t('accessReview.columns.created'), render: row => formatDate(row.created, i18n.language) || t('accessReview.none')},
                     {key: 'locked', label: t('accessReview.columns.locked'), render: row => yesOrNo(row.locked)},
                     {key: 'external', label: t('accessReview.columns.external'), render: row => yesOrNo(row.external)},
                     {key: 'activeTokens', label: t('accessReview.columns.activeTokens'), render: row => row.activeTokens}

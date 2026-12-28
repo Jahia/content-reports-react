@@ -1,5 +1,5 @@
 import {createSite, createUser, deleteSite, deleteUser, enableModule, grantRoles} from '@jahia/cypress';
-import {pageOf, randomPassword} from '../support/page';
+import {pageOf, randomPassword, REVIEW} from '../support/page';
 
 const SITE = 'accessReviewRightsSite';
 const SITE_ADMIN = 'accessreviewsiteadmin';
@@ -51,7 +51,9 @@ describe('Access review for a site administrator', () => {
         cy.visit(pageOf(SITE));
 
         cy.contains('Additional', {timeout: 30000}).should('be.visible');
-        cy.get('[role="tab"]').should('not.exist');
+        // The menu of the site is there: the page of the address was chosen too
+        cy.contains('Content Reports', {timeout: 30000}).should('be.visible');
+        cy.get(REVIEW).should('not.exist');
     });
 
     FIELDS.forEach(field => {

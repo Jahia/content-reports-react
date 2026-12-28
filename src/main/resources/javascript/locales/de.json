@@ -405,6 +405,7 @@
         "title": "Diese Prüfung ist nicht vollständig.",
         "entries": "Zugriffseinträge, die nicht gelesen werden konnten: {{number}}",
         "tokens": "API-Token, die nicht gelesen werden konnten: {{number}}",
+        "logins": "Anmeldungen, die nicht aufgezeichnet werden konnten: {{number}}. Manche Konten können unbenutzt wirken",
         "groups": "Gruppen, deren Mitglieder nicht gelesen werden konnten: {{- groups}}"
       },
       "user": {
@@ -415,7 +416,9 @@
         "notFound": "Kein Benutzer gefunden. Ein Benutzer eines externen Verzeichnisses wird nur mit einer Rolle, einem Token oder einer Anmeldung gefunden.",
         "choices": "Gefundene Benutzer",
         "caption": "Rollen von {{- user}}",
-        "empty": "Dieser Benutzer hat keine Rolle."
+        "empty": "Dieser Benutzer hat keine Rolle.",
+        "required": "Geben Sie einen Benutzernamen oder einen Teil davon ein.",
+        "many": "Die ersten {{number}} Benutzer werden angezeigt. Geben Sie mehr vom Namen ein, um andere Benutzer zu finden."
       },
       "role": {
         "caption": "Wer die Rolle {{- role}} hat",
@@ -436,8 +439,9 @@
         "since": "Anmeldungen werden seit dem {{- date}} aufgezeichnet. Ein Konto ohne Anmeldung gilt erst {{days}} Tage nach diesem Datum als unbenutzt.",
         "notRecording": "Die Aufzeichnung der Anmeldungen wurde nicht gestartet: Siehe das Protokoll des Servers.",
         "limits": "HTTP Basic, API-Token, CAS und SPNEGO werden nicht als Anmeldung aufgezeichnet: Prüfen Sie dies, bevor Sie ein Konto sperren.",
-        "missing": "Benutzer, die nicht mehr existieren: {{number}}",
-        "missingHint": "Sie haben noch eine Rolle, einen Token oder eine aufgezeichnete Anmeldung. Sie sind gelöscht, oder ihr Verzeichnis antwortet nicht."
+        "missing": "Benutzer, die Jahia nicht findet: {{number}}",
+        "missingHint": "Sie haben noch eine Rolle, einen Token oder eine aufgezeichnete Anmeldung. Sie sind gelöscht, oder ihr Verzeichnis antwortet nicht: Prüfen Sie dies, bevor Sie ihre Rechte entfernen.",
+        "noLogin": "Keine aufgezeichnet"
       },
       "columns": {
         "role": "Rolle",
@@ -492,6 +496,41 @@
         "USED": "Benutzt",
         "UNUSED": "Unbenutzt",
         "UNKNOWN": "Noch nicht feststellbar"
+      },
+      "none": "Keine",
+      "error": "Die Daten konnten nicht gelesen werden. Versuchen Sie es erneut. Wenn der Fehler bleibt, melden Sie sich neu an oder sehen Sie im Protokoll des Servers nach.",
+      "exporting": "Die Datei wird vorbereitet…",
+      "daysHint": "Eine ganze Zahl von 1 bis {{max}}.",
+      "glossary": {
+        "title": "Wörter auf dieser Seite",
+        "workspace": {
+          "word": "Arbeitsbereich",
+          "meaning": "Die Kopie der Inhalte, für die eine Rolle gilt. Bearbeitung ist die Kopie, die Redakteure ändern. Live ist die Kopie, die Besucher sehen."
+        },
+        "token": {
+          "word": "API-Token",
+          "meaning": "Ein Schlüssel, den ein Programm anstelle von Benutzername und Passwort benutzt. API bedeutet Programmierschnittstelle."
+        },
+        "scope": {
+          "word": "Geltungsbereich",
+          "meaning": "Ein Teil des Servers, den ein API-Token benutzen darf."
+        },
+        "csv": {
+          "word": "CSV",
+          "meaning": "Durch Kommas getrennte Werte: eine Textdatei, die Tabellenprogramme öffnen."
+        },
+        "basic": {
+          "word": "HTTP Basic",
+          "meaning": "Eine Art, Benutzername und Passwort mit jeder Anfrage zu senden. Programme benutzen sie."
+        },
+        "cas": {
+          "word": "CAS",
+          "meaning": "Zentraler Anmeldedienst: eine Anmeldeseite für mehrere Anwendungen."
+        },
+        "spnego": {
+          "word": "SPNEGO",
+          "meaning": "Eine Art, sich mit der Sitzung des Computers anzumelden, ohne Anmeldeseite."
+        }
       }
     }
   }

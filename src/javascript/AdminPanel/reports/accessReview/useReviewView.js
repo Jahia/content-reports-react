@@ -3,9 +3,11 @@ import {saveAsFile} from '../reportClient';
 
 export const PAGE_SIZE = 50;
 
-const NOTHING = {page: null, offset: 0, error: null, isLoading: false, isLoaded: false};
+const NOTHING = {page: null, offset: 0, error: null, isLoading: false, isLoaded: false, isExporting: false};
 
 const viewOf = data => data?.admin?.contentReportsAccessReview?.view;
+
+const lastOffset = total => Math.max(0, Math.ceil(total / PAGE_SIZE) - 1) * PAGE_SIZE;
 
 /**
  * Loads the pages of one view, and exports all its lines.
@@ -18,6 +20,7 @@ const viewOf = data => data?.admin?.contentReportsAccessReview?.view;
 export const useReviewView = ({executeQuery, query, fileName, filters}) => {
     const [state, setState] = useState(NOTHING);
     const lastRequest = useRef(0);
+    const shownFilter = useRef(null);
     // The filters are a new object at each render: their text tells when they change
     const filterText = filters ? JSON.stringify(filters) : null;
 
@@ -29,13 +32,22 @@ export const useReviewView = ({executeQuery, query, fileName, filters}) => {
         update(previous => ({...previous, error: null, isLoading: true}));
         try {
             const data = await executeQuery(query, {...JSON.parse(filterText), offset, limit: PAGE_SIZE, refresh, withCsv: false});
-            update({page: viewOf(data), offset, error: null, isLoading: false, isLoaded: true});
+            const page = viewOf(data);
+            if (offset > 0 && offset >= page?.total && request === lastRequest.current) {
+                // The server read the data again, and this page no longer exists
+                await load(lastOffset(page.total));
+                return;
+            }
+
+            update(previous => ({...previous, page, offset, isLoading: false, isLoaded: true}));
         } catch (error) {
-            update({...NOTHING, error});
+            // The lines that are shown stay, so that the buttons to try again stay too
+            update(previous => ({...previous, error, isLoading: false}));
         }
     }, [executeQuery, query, filterText]);
 
     useEffect(() => {
+        shownFilter.current = filterText;
         setState(NOTHING);
         if (filterText) {
             load(0);
@@ -43,18 +55,25 @@ export const useReviewView = ({executeQuery, query, fileName, filters}) => {
 
         return () => {
             lastRequest.current += 1;
+            shownFilter.current = null;
         };
     }, [filterText, load]);
 
     const exportCsv = async () => {
-        setState(previous => ({...previous, error: null}));
+        const update = change => shownFilter.current === filterText && setState(previous => ({...previous, ...change}));
+        update({error: null, isExporting: true});
         try {
             const view = viewOf(await executeQuery(query, {...JSON.parse(filterText), offset: 0, limit: 1, refresh: false, withCsv: true}));
             // A file has no warning, so its name says that something is missing
             const suffix = view.gaps.complete ? '' : '-incomplete';
             saveAsFile(view.csv, `access-review-${fileName}-${view.readAt.slice(0, 10)}${suffix}.csv`);
+            update({isExporting: false});
+            if (view.readAt !== state.page.readAt && shownFilter.current === filterText) {
+                // The file has newer data than the page
+                await load(state.offset);
+            }
         } catch (error) {
-            setState(previous => ({...previous, error}));
+            update({error, isExporting: false});
         }
     };
 

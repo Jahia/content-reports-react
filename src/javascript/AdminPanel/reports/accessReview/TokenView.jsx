@@ -6,7 +6,6 @@ import LimitForm from './LimitForm';
 import ReviewResult from './ReviewResult';
 import {useReviewView} from './useReviewView';
 import {formatDate} from './formats';
-import styles from './AccessReview.module.scss';
 
 const TokenView = ({executeQuery, maxAgeDays}) => {
     const {t, i18n} = useTranslation('contentReportReact');
@@ -18,26 +17,25 @@ const TokenView = ({executeQuery, maxAgeDays}) => {
         filters: {days: filters.days, onlyToReview: filters.isOnly}
     });
 
+    const none = t('accessReview.none');
     // The server gives no view when the module of the tokens was never installed
-    if (view.isLoaded && !view.page) {
-        return <p className={styles.info} role="status">{t('accessReview.tokens.noModule')}</p>;
-    }
+    const isAbsent = view.isLoaded && !view.page;
 
     return (
         <>
-            <LimitForm daysLabel={t('accessReview.tokens.days')} onlyLabel={t('accessReview.tokens.only')} filters={filters} onApply={setFilters}/>
+            {!isAbsent && <LimitForm daysLabel={t('accessReview.tokens.days')} onlyLabel={t('accessReview.tokens.only')} filters={filters} onApply={setFilters}/>}
             <ReviewResult
                 view={view}
                 caption={t('accessReview.tokens.caption')}
-                emptyText={t('accessReview.tokens.empty')}
+                emptyText={t(isAbsent ? 'accessReview.tokens.noModule' : 'accessReview.tokens.empty')}
                 columns={[
-                    {key: 'ownerPath', label: t('accessReview.columns.owner'), render: row => row.ownerPath},
                     {key: 'name', label: t('accessReview.columns.name'), render: row => row.name},
+                    {key: 'ownerPath', label: t('accessReview.columns.owner'), render: row => row.ownerPath},
                     {key: 'state', label: t('accessReview.columns.state'), render: row => t(`accessReview.states.${row.state}`)},
-                    {key: 'issues', label: t('accessReview.columns.issues'), render: row => row.issues.map(issue => t(`accessReview.issues.${issue}`)).join(', ') || '–'},
-                    {key: 'created', label: t('accessReview.columns.created'), render: row => formatDate(row.created, i18n.language)},
+                    {key: 'issues', label: t('accessReview.columns.issues'), render: row => row.issues.map(issue => t(`accessReview.issues.${issue}`)).join(', ') || none},
+                    {key: 'created', label: t('accessReview.columns.created'), render: row => formatDate(row.created, i18n.language) || none},
                     {key: 'expiration', label: t('accessReview.columns.expiration'), render: row => row.expiration ? formatDate(row.expiration, i18n.language) : t('accessReview.never')},
-                    {key: 'scopes', label: t('accessReview.columns.scopes'), render: row => row.scopes.join(', ') || '–'}
+                    {key: 'scopes', label: t('accessReview.columns.scopes'), render: row => row.scopes.join(', ') || none}
                 ]}
             />
         </>
