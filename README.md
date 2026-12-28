@@ -69,8 +69,25 @@ The Content Report React module offers a modern, user-friendly interface for gen
 - A nightly job can also generate the report. It is off by default: set `jahia.contentReports.usersGroups.job.disabled=false` in `jahia.properties` and restart Jahia to use it. It writes to `jahia.contentReports.usersGroups.job.csvRootPath` (default `/sites/systemsite/files`)
 - The reports are in a folder `report-users-and-groups` that has its own rights: only server administrators read it directly. The module sets these rights at each report, and at each start when the folder contains a report. It removes the access entries added to this folder. Use this folder name for the reports only, and keep the names of the files
 
+### 🔎 Access Review
+- **Access review**: Shows who has which role, the accounts that nobody uses and the API tokens, for example for the periodic review of access rights of ISO 27001. The page is in **Content Reports > Users & Groups**. It changes nothing
+- Requires the server permission `admin` (full server administrators), in the page and in GraphQL. The permission `adminUsers` is not enough, because the review shows the rights of all users
+
+  | View | What it shows |
+  |---|---|
+  | By user | Each role of one user: where, directly or through which group, in which workspace, granted or refused |
+  | By role | Everybody who has one role. The full administrators, who are members of the group `administrators`, are the first choice in the list |
+  | API tokens | The tokens of the module `personal-api-tokens`: owner, state, dates and scopes. A token is "to review" when it never expires, when it is old, or when the account of its owner is locked. The value of a token is never read |
+  | Unused accounts | Each account with its last login. An account is "too early to tell" until the login history is long enough |
+
+- Each view has a CSV export of all its lines, with the same filters as the page
+- When something could not be read, the page shows a warning and the name of the CSV file ends with `-incomplete`. Do not use such a review as evidence
+- The data is read when the page opens, and kept in memory for one minute. **Read again** reads it again. The page shows the time of the data
+- Users of an external directory (LDAP for example) are in the review when they have a role, a token or a login in the history
+- The default limits are in [the configuration](#access-review-limits). The page can use other limits
+
 ### 🔐 Login History
-- The module records the last login of each user, at most once for each user and day (UTC). The access review will use it to find the accounts that nobody uses
+- The module records the last login of each user, at most once for each user and day (UTC). The access review uses it to find the accounts that nobody uses
 - The date comes from the login event of Jahia. An account with no date is not always unused:
 
   | Way to log in | Recorded |
@@ -164,6 +181,17 @@ Reports support various column types:
 
 ## Configuration
 
+### Access Review Limits
+
+The file `org.jahia.modules.contentreports.accessreview.cfg` in `karaf/etc` holds the default limits of the
+access review. A change applies at once, without a restart. A value that is not a number from 1 to 36500 is
+ignored, with a warning in the log.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `unusedAfterDays` | `90` | An account without login for more than this number of days is unused |
+| `tokenMaxAgeDays` | `365` | An API token that is older than this number of days is old |
+
 ### Custom Reports
 
 Reports are configured in `src/javascript/AdminPanel/AdminPanel.constants.js`:
@@ -251,6 +279,7 @@ content-reports-react/
 │   └── main/
 │       ├── java/            # Java backend
 │       │   └── org/jahia/modules/contentreports/
+│       │       ├── accessreview/ # Roles, accounts and tokens of the access review
 │       │       ├── bean/    # Report implementations
 │       │       ├── graphql/ # GraphQL resolvers
 │       │       └── service/ # Business logic
@@ -259,6 +288,7 @@ content-reports-react/
 │           └── javascript/  # Built assets
 │               ├── apps/    # Webpack output
 │               └── locales/ # i18n files
+├── tests/                   # Browser tests (Cypress)
 ├── package.json
 ├── pom.xml
 └── webpack.config.js
@@ -282,6 +312,18 @@ yarn lint:fix
 
 # Clean build artifacts
 yarn clean
+```
+
+### Browser Tests
+
+The browser tests need a running Jahia with this module, `personal-api-tokens` and the template set
+`dx-base-demo-templates`. They create their own sites and users, and delete them at the end.
+
+```bash
+cd tests
+yarn install
+# Set JAHIA_URL, JAHIA_PROCESSING_URL (the same address) and SUPER_USER_PASSWORD first
+yarn e2e:ci
 ```
 
 ### Adding a New Report
@@ -388,6 +430,42 @@ query {
 }
 ```
 
+### Access review
+
+These fields need the permission `admin` on the root of the repository. Each list has pages of 50 lines by
+default and 500 at most, and the field `csv` gives all lines. `gaps` tells what could not be read.
+
+```graphql
+query {
+  admin {
+    contentReportsAccessReview(refresh: true) {
+      roles
+      users(search: "smith")
+      rolesOfUser(userPath: "/users/root") {
+        total
+        rows { role access nodePath groupPath workspaces }
+      }
+      holdersOfRole(role: "editor", limit: 100) {
+        total
+        gaps { complete unreadableEntries unreadableGroups }
+        rows { kind path principal access nodePath groupPath workspaces }
+      }
+      accounts(unusedAfterDays: 90, onlyUnused: true) {
+        total
+        recordingSince
+        rows { path use lastLogin created locked external activeTokens }
+      }
+      apiTokens(maxAgeDays: 365, onlyToReview: true) {
+        total
+        rows { ownerPath name state issues created expiration scopes }
+      }
+    }
+  }
+}
+```
+
+`apiTokens` is `null` when the module `personal-api-tokens` was never installed.
+
 ## Technologies
 
 ### Frontend
@@ -436,6 +514,10 @@ mvn clean install
 **Problem**: Path picker not working
 - Verify Content Editor API is available
 - Check browser console for JavaScript errors
+
+**Problem**: "Access review" is not in the menu
+- The user needs the server permission `admin`, for example with the role `server-administrator` on the root
+- The module must be enabled on the site
 
 ### Debugging
 
