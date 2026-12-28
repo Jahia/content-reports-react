@@ -244,7 +244,7 @@ class RoleReviewTest {
         directory.unreadable.add(EDITORS);
         grant("/sites/one", "g:editors", "editor");
         grant("/sites/one", "u:bob", "reviewer");
-        final RoleSnapshot snapshot = new RoleSnapshot(entries, 0, Instant.EPOCH);
+        final RoleSnapshot snapshot = new RoleSnapshot(entries, Collections.emptyList(), Instant.EPOCH);
 
         new RoleReview(snapshot, directory).getHoldersOf("editor");
         final RoleReview secondPage = new RoleReview(snapshot, directory);
@@ -328,12 +328,68 @@ class RoleReviewTest {
         }
     }
 
+    @Test
+    void theReviewOfASiteHasTheEntriesOfThisSiteOnly() throws RepositoryException {
+        directory.group("/groups/administrators", ROOT, BOB);
+        directory.group(EDITORS, BOB);
+        grant("/", "u:bob", "web-designer");
+        grant("/sites/one", "g:editors", "editor");
+        grant("/sites/one/home", "u:gone", "reviewer");
+        grant("/sites/oneMore", "u:bob", "reviewer");
+        grant("/sites/two", "u:alice", "editor");
+        final RoleReview site = siteReview(Collections.emptyList());
+
+        assertEquals(new java.util.TreeSet<>(Arrays.asList("editor", "reviewer")), site.getRoles());
+        assertEquals(Collections.singletonList("/sites/one"), site.getRolesOf(BOB).stream()
+                .map(grant -> grant.getEntry().getNodePath()).collect(Collectors.toList()));
+        assertEquals(Collections.singletonList(BOB), site.getHoldersOf("editor").stream().map(RoleHolder::getPath).collect(Collectors.toList()));
+        assertTrue(site.getHoldersOf(RoleReview.FULL_ADMINISTRATOR).isEmpty());
+        assertEquals(Collections.singleton(BOB), site.getUsersWithARole());
+        assertEquals(Collections.singleton("u:gone"), site.getMissingPrincipals());
+    }
+
+    /** Jahia gives the group a role on each site: its members would bring the users of all sites. */
+    @Test
+    void theReviewOfASiteShowsTheGroupOfAllPrivilegedUsersOnce() throws RepositoryException {
+        directory.group("/groups/privileged", BOB);
+        grant("/sites/one", "g:privileged", "privileged");
+        final RoleReview site = siteReview(Collections.emptyList());
+
+        final List<RoleHolder> holders = site.getHoldersOf("privileged");
+        assertEquals(1, holders.size());
+        assertEquals(Kind.ALL_PRIVILEGED, holders.get(0).getKind());
+        assertEquals("/groups/privileged", holders.get(0).getPath());
+        assertTrue(site.getUsersWithARole().isEmpty());
+        assertEquals(1, site.getRolesOf(BOB).size());
+        assertEquals(Collections.singletonList("USER " + BOB + " via /groups/privileged"), holdersOf("privileged"));
+    }
+
+    @Test
+    void theReviewOfASiteDoesNotKnowTheUsersOfAnotherSite() {
+        directory.users.add("/sites/two/users/aa/carol");
+        final RoleReview site = siteReview(Collections.emptyList());
+
+        assertTrue(site.isUser(SITE_ALICE));
+        assertTrue(site.isUser(ALICE));
+        assertFalse(site.isUser("/sites/two/users/aa/carol"));
+        assertTrue(review().isUser("/sites/two/users/aa/carol"));
+    }
+
+    @Test
+    void theReviewOfASiteCountsTheEntriesThatCanBeOnThisSite() {
+        assertEquals(2, siteReview(Arrays.asList("/sites/one/home/j:acl/a", "", "/sites/two/j:acl/b", "/j:acl/c")).getUnreadableEntries());
+    }
+
+    private RoleReview siteReview(List<String> unreadable) {
+        return new RoleReview(new RoleSnapshot(entries, unreadable, Instant.EPOCH).ofSite("one"), directory);
+    }
+
     private void grant(String nodePath, String principal, String role) {
         entries.add(new AccessEntry(nodePath, principal, true, role, Collections.singleton("default")));
     }
 
     private RoleReview review() {
-        return new RoleReview(new RoleSnapshot(entries, 0, Instant.EPOCH), directory);
+        return new RoleReview(new RoleSnapshot(entries, Collections.emptyList(), Instant.EPOCH), directory);
     }
 
     private List<String> rolesOf(String userPath) {

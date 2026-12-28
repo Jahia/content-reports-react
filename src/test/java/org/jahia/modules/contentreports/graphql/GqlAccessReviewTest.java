@@ -35,6 +35,7 @@ import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -59,7 +60,7 @@ class GqlAccessReviewTest {
     private final RoleReviewService roleReviews = mock(RoleReviewService.class);
     private final AccountReviewService accountReviews = mock(AccountReviewService.class);
     private final AccessReviewSettings settings = new AccessReviewSettings();
-    private final GqlAccessReview review = new GqlAccessReview(roleReviews, accountReviews, settings);
+    private final GqlAccessReview review = new GqlAccessReview(roleReviews, accountReviews, settings, null);
 
     @BeforeEach
     void setUp() throws RepositoryException {
@@ -76,7 +77,7 @@ class GqlAccessReviewTest {
 
     @Test
     void isForServerAdministratorsOnly() throws NoSuchMethodException {
-        assertEquals("admin", ContentReportsQueryExtension.class.getMethod("contentReportsAccessReview", Boolean.class)
+        assertEquals("admin", ContentReportsQueryExtension.class.getMethod("contentReportsAccessReview", Boolean.class, String.class)
                 .getAnnotation(GraphQLRequiresPermission.class).value());
     }
 
@@ -87,17 +88,55 @@ class GqlAccessReviewTest {
             bundles.when(() -> BundleUtils.getOsgiService(AccountReviewService.class, null)).thenReturn(accountReviews);
             bundles.when(() -> BundleUtils.getOsgiService(AccessReviewSettings.class, null)).thenReturn(settings);
 
-            ContentReportsQueryExtension.contentReportsAccessReview(null);
+            ContentReportsQueryExtension.contentReportsAccessReview(null, null);
             verify(accountReviews, never()).refresh();
-            ContentReportsQueryExtension.contentReportsAccessReview(true);
+            ContentReportsQueryExtension.contentReportsAccessReview(true, null);
+            verify(accountReviews).refresh();
+        }
+    }
+
+    /** The key of a site page can be missing by mistake: the answer must not be the review of the server. */
+    @Test
+    void refusesAnUnknownSite() throws RepositoryException {
+        when(roleReviews.isSite("one")).thenReturn(true);
+        try (MockedStatic<BundleUtils> bundles = mockStatic(BundleUtils.class)) {
+            bundles.when(() -> BundleUtils.getOsgiService(RoleReviewService.class, null)).thenReturn(roleReviews);
+            bundles.when(() -> BundleUtils.getOsgiService(AccountReviewService.class, null)).thenReturn(accountReviews);
+            bundles.when(() -> BundleUtils.getOsgiService(AccessReviewSettings.class, null)).thenReturn(settings);
+
+            assertNotNull(ContentReportsQueryExtension.contentReportsAccessReview(true, "one"));
+            for (String key : Arrays.asList("", "gone")) {
+                assertThrows(BaseGqlClientException.class, () -> ContentReportsQueryExtension.contentReportsAccessReview(true, key), key);
+            }
             verify(accountReviews).refresh();
         }
     }
 
     @Test
+    void readsOneSiteOnly() throws RepositoryException {
+        final Account carol = account("/sites/one/users/carol", Account.Use.USED);
+        when(roleReviews.reviewSite(eq("one"), any())).thenAnswer(call -> ((RoleReviewService.Question<?>) call.getArgument(1)).ask(roles));
+        when(roles.getRoles()).thenReturn(new TreeSet<>(Collections.singleton("editor")));
+        when(accountReviews.reviewSite("one")).thenReturn(accounts);
+        when(accounts.getAccounts()).thenReturn(Collections.singletonList(carol));
+        when(accounts.getTokens()).thenReturn(Optional.of(Collections.emptyList()));
+        final GqlAccessReview site = new GqlAccessReview(roleReviews, accountReviews, settings, "one");
+
+        assertEquals(Collections.singletonList("editor"), site.getRoles());
+        assertEquals(Collections.singletonList("/sites/one/users/carol"), site.getUsers("carol"));
+        assertEquals(1, site.getAccounts(null, null, null, null).getTotal());
+        assertEquals(0, site.getApiTokens(null, null, null, null).getTotal());
+        assertEquals(0, site.getHoldersOfRole("editor", null, null).getTotal());
+        when(roles.isUser(ALICE)).thenReturn(true);
+        assertEquals(0, site.getRolesOfUser(ALICE, null, null).getTotal());
+        verify(roleReviews, never()).review(any());
+        verify(accountReviews, never()).review();
+    }
+
+    @Test
     void saysThatTheServiceIsMissing() {
         try (MockedStatic<BundleUtils> bundles = mockStatic(BundleUtils.class)) {
-            assertThrows(BaseGqlClientException.class, () -> ContentReportsQueryExtension.contentReportsAccessReview(false));
+            assertThrows(BaseGqlClientException.class, () -> ContentReportsQueryExtension.contentReportsAccessReview(false, null));
         }
     }
 

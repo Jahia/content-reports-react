@@ -38,7 +38,7 @@ class AccessEntryReaderTest {
         assertEquals(Arrays.asList("editor true [default, live]", "reviewer true [default]", "editor false [live]"),
                 result.getEntries().stream().map(e -> e.getRole() + " " + e.isGranted() + " " + e.getWorkspaces())
                         .collect(Collectors.toList()));
-        assertEquals(0, result.getUnreadable());
+        assertEquals(0, result.getUnreadable().size());
     }
 
     @Test
@@ -50,7 +50,7 @@ class AccessEntryReaderTest {
                 Arrays.asList(broken, ace("/sites/a", "u:bob", "GRANT", "editor")), Arrays.asList());
 
         assertEquals(1, result.getEntries().size());
-        assertEquals(1, result.getUnreadable());
+        assertEquals(1, result.getUnreadable().size());
     }
 
     /** Somebody who can write entries can hide a right in this way. */
@@ -81,7 +81,7 @@ class AccessEntryReaderTest {
                 Collections.emptyList());
 
         assertEquals(Arrays.asList("u:bob", "g:all"), result.getEntries().stream().map(AccessEntry::getPrincipal).collect(Collectors.toList()));
-        assertEquals(4, result.getUnreadable());
+        assertEquals(4, result.getUnreadable().size());
     }
 
     private static AccessEntryReader.Result read(List<JCRNodeWrapper> edit, List<JCRNodeWrapper> live) throws RepositoryException {

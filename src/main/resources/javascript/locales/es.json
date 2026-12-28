@@ -376,8 +376,10 @@
       }
     },
     "accessReview": {
-      "title": "Revisión de accesos",
-      "description": "Muestra quién tiene cada rol, las cuentas que nadie usa y los tokens de API del servidor. Esta página no cambia nada.",
+      "siteTitle": "Revisión de accesos del sitio {{- site}}",
+      "serverTitle": "Revisión de accesos del servidor",
+      "siteDescription": "Muestra quién tiene cada rol en este sitio, con las cuentas y los tokens de API de los usuarios del sitio y de los usuarios que tienen un rol en él. Los derechos dados fuera del sitio, como los de los administradores completos, no se muestran: están en la revisión de accesos del servidor, en la administración. Esta página no cambia nada.",
+      "serverDescription": "Muestra quién tiene cada rol, las cuentas que nadie usa y los tokens de API de todo el servidor. Esta página no cambia nada.",
       "tabsLabel": "Vistas de la revisión de accesos",
       "tabs": {
         "user": "Por usuario",
@@ -418,11 +420,13 @@
         "caption": "Roles de {{- user}}",
         "empty": "Este usuario no tiene ningún rol.",
         "required": "Introduzca un nombre de usuario o una parte.",
-        "many": "Se muestran los primeros {{number}} usuarios. Introduzca una parte mayor del nombre para encontrar otros."
+        "many": "Se muestran los primeros {{number}} usuarios. Introduzca una parte mayor del nombre para encontrar otros.",
+        "siteNotFound": "No se encontró ningún usuario de este sitio. Los usuarios de un sitio son sus propias cuentas y las que tienen un rol en él, directamente o a través de un grupo."
       },
       "role": {
         "caption": "Quién tiene el rol {{- role}}",
-        "empty": "Nadie tiene este rol."
+        "empty": "Nadie tiene este rol.",
+        "none": "Nadie tiene un rol en este sitio."
       },
       "tokens": {
         "days": "Un token es antiguo después de (días)",
@@ -480,7 +484,8 @@
         "SITE_USERS": "Todos los usuarios del sitio",
         "EMPTY_GROUP": "Grupo sin miembros",
         "UNREADABLE_GROUP": "Grupo que no se puede leer",
-        "MISSING": "Usuario o grupo que no existe"
+        "MISSING": "Usuario o grupo que no existe",
+        "ALL_PRIVILEGED": "Todos los usuarios del servidor que tienen un rol de edición o de administración"
       },
       "states": {
         "ACTIVE": "Activo",

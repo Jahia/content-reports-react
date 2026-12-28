@@ -5,10 +5,17 @@ export const randomPassword = (): string => `Aa1-${Cypress._.random(1e12, 1e13)}
 
 export const pageOf = (siteKey: string): string => `/jahia/jcontent/${siteKey}/en/apps/contentReportReact-users-groups-accessReview`;
 
-export const openPage = (siteKey: string): void => {
-    cy.visit(pageOf(siteKey));
+/** The page of the whole server. */
+export const SERVER_PAGE = '/jahia/administration/contentReportReact-accessReview';
+
+const open = (address: string): void => {
+    cy.visit(address);
     cy.get('[role="tab"]', {timeout: 30000}).should('have.length', 4);
 };
+
+export const openPage = (siteKey: string): void => open(pageOf(siteKey));
+
+export const openServerPage = (): void => open(SERVER_PAGE);
 
 export const openTab = (name: string): Cypress.Chainable => cy.contains('[role="tab"]', name).click();
 

@@ -70,17 +70,25 @@ The Content Report React module offers a modern, user-friendly interface for gen
 - The reports are in a folder `report-users-and-groups` that has its own rights: only server administrators read it directly. The module sets these rights at each report, and at each start when the folder contains a report. It removes the access entries added to this folder. Use this folder name for the reports only, and keep the names of the files
 
 ### 🔎 Access Review
-- **Access review**: Shows who has which role, the accounts that nobody uses and the API tokens, for example for the periodic review of access rights of ISO 27001. The page is in **Content Reports > Users & Groups**. It changes nothing
+- **Access review**: Shows who has which role, the accounts that nobody uses and the API tokens, for example for the periodic review of access rights of ISO 27001. It changes nothing. There are two pages:
+
+  | Page | What it covers |
+  |---|---|
+  | **Content Reports > Users & Groups > Access review**, in a site | The roles that are given on the nodes of this site. The accounts and the API tokens are those of the users of the site, and of the users who have a role on it |
+  | **Administration > Users and Roles > Access review** | The whole server, with the full administrators. Use this page for the complete review |
+
+- A right that is given above the site, for example on `/`, also applies on the site. It is on the page of the server only
+- Jahia gives a role on each site to the group `privileged`, which has all users of the server with an editing or administration role. The page of a site shows this group as one line, and does not count its members as users of the site
 - Requires the server permission `admin` (full server administrators), in the page and in GraphQL. The permission `adminUsers` is not enough, because the review shows the rights of all users
 
   | View | What it shows |
   |---|---|
   | By user | Each role of one user: where, directly or through which group, in which workspace, granted or refused |
-  | By role | Everybody who has one role. The full administrators, who are members of the group `administrators`, are the first choice in the list |
+  | By role | Everybody who has one role. On the page of the server, the full administrators, who are members of the group `administrators`, are the first choice in the list |
   | API tokens | The tokens of the module `personal-api-tokens`: owner, state, dates and scopes. A token is "to review" when it never expires, when it is old, or when the account of its owner is locked. The value of a token is never read |
   | Unused accounts | Each account with its last login, and the users and groups that have a role and that Jahia does not find. An account is "too early to tell" until the login history is long enough |
 
-- Each view has a CSV export of all its lines, with the same filters as the page
+- Each view has a CSV export of all its lines, with the same filters as the page. The name of the file of a site starts with `access-review-site-<site key>`
 - When something could not be read, the page shows a warning and the name of the CSV file ends with `-incomplete`. Do not use such a review as evidence. In the view of the accounts, the warning also gives the last time when a login could not be recorded
 - A role such as `editor/site-access` comes from an external entry that has no source. Jahia does not create such an entry, so somebody can have written it by hand: check it
 - A token that can use `graphql` and whose owner is a full server administrator can read the review, also when the scope limits the nodes. To prevent it, exclude `graphql.AdminQuery.contentReportsAccessReview` from the scope
@@ -438,11 +446,13 @@ query {
 
 These fields need the permission `admin` on the root of the repository. Each list has pages of 50 lines by
 default and 500 at most, and the field `csv` gives all lines. `gaps` tells what could not be read.
+With `siteKey`, the answer is about one site, like the page of this site. Without it, it is about the whole
+server. An unknown site gives an error.
 
 ```graphql
 query {
   admin {
-    contentReportsAccessReview(refresh: true) {
+    contentReportsAccessReview(refresh: true, siteKey: "mysite") {
       roles
       users(search: "smith")
       rolesOfUser(userPath: "/users/root") {

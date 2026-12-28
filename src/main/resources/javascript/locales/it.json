@@ -376,8 +376,10 @@
       }
     },
     "accessReview": {
-      "title": "Revisione degli accessi",
-      "description": "Mostra chi ha quale ruolo, gli account che nessuno usa e i token API del server. Questa pagina non modifica nulla.",
+      "siteTitle": "Revisione degli accessi del sito {{- site}}",
+      "serverTitle": "Revisione degli accessi del server",
+      "siteDescription": "Mostra chi ha quale ruolo su questo sito, con gli account e i token API degli utenti del sito e degli utenti che hanno un ruolo su di esso. I diritti dati fuori dal sito, come quelli degli amministratori completi, non sono mostrati: sono nella revisione degli accessi del server, nell'amministrazione. Questa pagina non modifica nulla.",
+      "serverDescription": "Mostra chi ha quale ruolo, gli account che nessuno usa e i token API di tutto il server. Questa pagina non modifica nulla.",
       "tabsLabel": "Viste della revisione degli accessi",
       "tabs": {
         "user": "Per utente",
@@ -418,11 +420,13 @@
         "caption": "Ruoli di {{- user}}",
         "empty": "Questo utente non ha alcun ruolo.",
         "required": "Inserire un nome utente o una sua parte.",
-        "many": "Vengono mostrati i primi {{number}} utenti. Inserire una parte più lunga del nome per trovarne altri."
+        "many": "Vengono mostrati i primi {{number}} utenti. Inserire una parte più lunga del nome per trovarne altri.",
+        "siteNotFound": "Nessun utente di questo sito trovato. Gli utenti di un sito sono i suoi account e quelli che hanno un ruolo su di esso, direttamente o tramite un gruppo."
       },
       "role": {
         "caption": "Chi ha il ruolo {{- role}}",
-        "empty": "Nessuno ha questo ruolo."
+        "empty": "Nessuno ha questo ruolo.",
+        "none": "Nessuno ha un ruolo su questo sito."
       },
       "tokens": {
         "days": "Un token è vecchio dopo (giorni)",
@@ -480,7 +484,8 @@
         "SITE_USERS": "Tutti gli utenti del sito",
         "EMPTY_GROUP": "Gruppo senza membri",
         "UNREADABLE_GROUP": "Gruppo che non può essere letto",
-        "MISSING": "Utente o gruppo che non esiste"
+        "MISSING": "Utente o gruppo che non esiste",
+        "ALL_PRIVILEGED": "Tutti gli utenti del server che hanno un ruolo di modifica o di amministrazione"
       },
       "states": {
         "ACTIVE": "Attivo",

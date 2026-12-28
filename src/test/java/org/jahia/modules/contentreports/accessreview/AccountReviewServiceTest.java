@@ -26,10 +26,12 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.TreeSet;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -149,6 +151,44 @@ class AccountReviewServiceTest {
                 .thenThrow(new RepositoryException("no index"));
 
         assertThrows(RepositoryException.class, this::review);
+    }
+
+    @Test
+    void theReviewOfASiteHasItsAccountsAndThoseWithARoleOnIt() throws RepositoryException {
+        final String siteUser = "/sites/one/users/aa/carol";
+        localUsers(user(ALICE, true), user(siteUser, true), user("/sites/two/users/aa/dave", true));
+        when(roles.getUsersWithARole()).thenReturn(new TreeSet<>(Arrays.asList(LDAP_BOB, GONE, "/sites/two/users/aa/gone")));
+        when(roles.getMissingPrincipals()).thenReturn(new TreeSet<>(Arrays.asList("g:gone", "g:gone-elsewhere")));
+        when(roles.getSnapshot()).thenReturn(new RoleSnapshot(Collections.emptyList(), Collections.emptyList(), ENTRIES_READ));
+        final RoleReview site = mock(RoleReview.class);
+        when(site.getUsersWithARole()).thenReturn(new TreeSet<>(Arrays.asList(LDAP_BOB, GONE)));
+        when(site.getMissingPrincipals()).thenReturn(new TreeSet<>(Collections.singleton("g:gone")));
+        when(site.getUnreadableEntries()).thenReturn(3);
+        when(site.getUnreadableGroups()).thenReturn(new TreeSet<>());
+        final AtomicInteger siteReads = new AtomicInteger();
+        final AccountReviewService service = new AccountReviewService(history, new RoleReviewService() {
+            @Override
+            public <T> T review(Question<T> question) throws RepositoryException {
+                return question.ask(roles);
+            }
+
+            @Override
+            <T> T review(RoleSnapshot snapshot, Question<T> question) throws RepositoryException {
+                assertEquals(Optional.of("one"), snapshot.getSiteKey());
+                siteReads.incrementAndGet();
+                return question.ask(site);
+            }
+        });
+
+        final AccountReview review = service.reviewSite("one");
+
+        assertEquals(new TreeSet<>(Arrays.asList(LDAP_BOB, siteUser)), review.getAccounts().stream().map(Account::getPath).collect(Collectors.toCollection(TreeSet::new)));
+        assertEquals(Arrays.asList(GONE, "g:gone"), review.getMissingUsers());
+        assertEquals(3, review.getGaps().getUnreadableEntries());
+        assertFalse(review.getTokens().isPresent());
+        assertSame(review, service.reviewSite("one"));
+        assertEquals(1, siteReads.get());
+        assertEquals(4, service.review().getAccounts().size());
     }
 
     private AccountReview review() throws RepositoryException {

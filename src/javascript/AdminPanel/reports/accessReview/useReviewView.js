@@ -1,5 +1,7 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useContext, useEffect, useRef, useState} from 'react';
 import {saveAsFile} from '../reportClient';
+import {fileNamePart} from './formats';
+import {SiteContext} from './SiteContext';
 
 export const PAGE_SIZE = 50;
 
@@ -18,6 +20,7 @@ const lastOffset = total => Math.max(0, Math.ceil(total / PAGE_SIZE) - 1) * PAGE
  * @param {object|null} filters the variables of the query, or null when nothing is chosen
  */
 export const useReviewView = ({executeQuery, query, fileName, filters}) => {
+    const siteKey = useContext(SiteContext);
     const [state, setState] = useState(NOTHING);
     const lastRequest = useRef(0);
     const shownFilter = useRef(null);
@@ -66,7 +69,8 @@ export const useReviewView = ({executeQuery, query, fileName, filters}) => {
             const view = viewOf(await executeQuery(query, {...JSON.parse(filterText), offset: 0, limit: 1, refresh: false, withCsv: true}));
             // A file has no warning, so its name says that something is missing
             const suffix = view.gaps.complete ? '' : '-incomplete';
-            saveAsFile(view.csv, `access-review-${fileName}-${view.readAt.slice(0, 10)}${suffix}.csv`);
+            const site = siteKey ? `site-${fileNamePart(siteKey)}-` : '';
+            saveAsFile(view.csv, `access-review-${site}${fileName}-${view.readAt.slice(0, 10)}${suffix}.csv`);
             update({isExporting: false});
             if (view.readAt !== state.page.readAt && shownFilter.current === filterText) {
                 // The file has newer data than the page

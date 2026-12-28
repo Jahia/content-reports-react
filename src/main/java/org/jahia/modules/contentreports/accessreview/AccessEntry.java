@@ -78,6 +78,11 @@ public final class AccessEntry {
         return siteKeyOf(nodePath);
     }
 
+    /** A node outside the sites is on no site, not on the system site. */
+    static boolean isOnSite(String path, String siteKey) {
+        return (path + "/").startsWith(SITES_PATH + siteKey + "/");
+    }
+
     static String siteKeyOf(String path) {
         return path.startsWith(SITES_PATH) ? StringUtils.substringBefore(path.substring(SITES_PATH.length()), "/") : SYSTEM_SITE;
     }

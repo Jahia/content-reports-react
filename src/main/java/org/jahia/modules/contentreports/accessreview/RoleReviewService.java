@@ -6,6 +6,7 @@ import org.osgi.service.component.annotations.Component;
 import javax.jcr.RepositoryException;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.regex.Pattern;
 
 /**
  * Gives a review of the roles of the server. The caller checks the permission of the user.
@@ -14,6 +15,8 @@ import java.time.Duration;
 public class RoleReviewService {
 
     static final Duration MAX_AGE = Duration.ofMinutes(1);
+
+    private static final Pattern SITE_KEY = Pattern.compile("\\w[\\w.-]*");
 
     private final RecentValue<RoleSnapshot> snapshots = new RecentValue<>(MAX_AGE, Clock.systemUTC());
 
@@ -31,10 +34,33 @@ public class RoleReviewService {
     }
 
     /**
+     * @param siteKey any text, also from a request
+     */
+    public boolean isSite(String siteKey) throws RepositoryException {
+        return SITE_KEY.matcher(siteKey).matches()
+                && JCRTemplate.getInstance().doExecuteWithSystemSession(session -> session.nodeExists(AccessEntry.SITES_PATH + siteKey));
+    }
+
+    /**
+     * Reviews the whole server.
+     *
      * @param question reads the answer from the review. The review works during this call only
      */
     public <T> T review(Question<T> question) throws RepositoryException {
-        final RoleSnapshot snapshot = snapshots.get(RoleReviewService::read);
+        return review(snapshots.get(RoleReviewService::read), question);
+    }
+
+    /**
+     * Reviews the entries on the nodes of one site.
+     *
+     * @param question reads the answer from the review. The review works during this call only
+     */
+    public <T> T reviewSite(String siteKey, Question<T> question) throws RepositoryException {
+        return review(snapshots.get(RoleReviewService::read).ofSite(siteKey), question);
+    }
+
+    /** Asks about entries that are already read. */
+    <T> T review(RoleSnapshot snapshot, Question<T> question) throws RepositoryException {
         return JCRTemplate.getInstance().doExecuteWithSystemSession(session ->
                 question.ask(new RoleReview(snapshot, new JahiaPrincipalDirectory(session))));
     }

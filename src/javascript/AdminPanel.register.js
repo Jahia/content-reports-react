@@ -1,4 +1,5 @@
 // Import {registerRoutes} from './AdminPanel/AdminPanel.routes';
+import {registerAdministrationRoutes} from './AdminPanel/Administration.routes';
 import {registerJContentRoutes} from './AdminPanel/JContent.routes';
 import i18next from 'i18next';
 import en from '../main/resources/javascript/locales/en.json';
@@ -38,4 +39,5 @@ export default async function () {
     await i18next.loadNamespaces('contentReportReact');
     // RegisterRoutes();
     registerJContentRoutes();
+    registerAdministrationRoutes();
 }

@@ -4,18 +4,17 @@ import {checkAccessibility, openPage, openTab, PANEL, randomPassword, readDownlo
 const SITE = 'accessReviewSite';
 const EDITOR = 'accessrevieweditor';
 const GROUP = 'accessreviewgroup';
-const PREFIX = 'accessreviewfiller';
+const OUTSIDER = 'accessreviewoutsider';
 const TOKEN = 'accessreviewtoken';
-const PAGE_SIZE = 50;
-const FILLERS = {NUMBER: String(PAGE_SIZE + 1), PREFIX};
+const OUTSIDE_TOKEN = 'accessreviewoutside';
 
 const cleanUp = () => {
-    cy.executeGroovy('deleteAccounts.groovy', FILLERS);
     deleteUser(EDITOR);
+    deleteUser(OUTSIDER);
     deleteSite(SITE);
 };
 
-describe('Access review for a server administrator', () => {
+describe('Access review of a site', () => {
     before(() => {
         // An earlier run that was stopped can leave its data
         cleanUp();
@@ -26,7 +25,9 @@ describe('Access review for a server administrator', () => {
         addUserToGroup(EDITOR, GROUP, SITE);
         grantRoles(`/sites/${SITE}`, ['editor'], EDITOR, 'USER');
         grantRoles(`/sites/${SITE}`, ['reviewer'], GROUP, 'GROUP');
-        cy.executeGroovy('createAccounts.groovy', FILLERS);
+        createUser(OUTSIDER, randomPassword());
+        grantRoles('/sites/systemsite', ['reviewer'], OUTSIDER, 'USER');
+        cy.executeGroovy('createToken.groovy', {USERNAME: OUTSIDER, TOKENNAME: OUTSIDE_TOKEN});
         cy.executeGroovy('createToken.groovy', {USERNAME: EDITOR, TOKENNAME: TOKEN});
     });
 
@@ -41,6 +42,63 @@ describe('Access review for a server administrator', () => {
         openPage(SITE);
     });
 
+    const read = (siteKey: string, fields: string) => cy.request({
+        method: 'POST',
+        url: '/modules/graphql',
+        headers: {Origin: Cypress.config('baseUrl') as string},
+        body: {query: `{admin {contentReportsAccessReview(siteKey: "${siteKey}") {${fields}}}}`}
+    }).its('body');
+
+    it('says which site it shows', () => {
+        cy.contains('h2', `Access review of the site ${SITE}`).should('be.visible');
+        cy.contains(REVIEW, 'Rights that are given outside the site').should('be.visible');
+    });
+
+    it('gives no access outside the site, for any role', () => {
+        read(SITE, 'roles').then(({data}) => {
+            const {roles} = data.admin.contentReportsAccessReview;
+            expect(roles).to.include.members(['editor', 'reviewer']);
+            expect(roles).not.to.include('#full-administrator');
+            const holders = roles.map((role: string, index: number) => `role${index}: holdersOfRole(role: "${role}", limit: 500) {rows {nodePath path}}`);
+            read(SITE, holders.join(' ')).then(({data: answer}) => {
+                const views: {rows: {nodePath: string, path: string}[]}[] = Object.values(answer.admin.contentReportsAccessReview);
+                const rows = views.flatMap(view => view.rows);
+                expect(rows).to.have.length.at.least(3);
+                rows.forEach(({nodePath, path}) => {
+                    expect(`${nodePath}/`.startsWith(`/sites/${SITE}/`), nodePath).to.equal(true);
+                    expect(path ?? '').not.to.contain(OUTSIDER);
+                    expect(path ?? '').not.to.match(new RegExp(`^/sites/(?!${SITE}/)`));
+                });
+            });
+        });
+    });
+
+    it('shows only the accounts of the site and those with a role on it', () => {
+        openTab('Unused accounts');
+        cy.get(PANEL).find('input[type="checkbox"]').uncheck();
+        cy.contains('button', 'Apply').click();
+
+        row(EDITOR).should('be.visible');
+        cy.contains(PANEL, OUTSIDER).should('not.exist');
+        checkAccessibility();
+    });
+
+    it('does not find a user without a role on the site', () => {
+        cy.get(PANEL).find('input').type(OUTSIDER);
+        cy.contains('button', 'Find').click();
+
+        cy.contains('[role="status"]', 'No user of this site found').should('be.visible');
+    });
+
+    ['', 'no-such-site', '..'].forEach(siteKey => {
+        it(`gives an error and no data for the site key "${siteKey}"`, () => {
+            read(siteKey, 'roles').should(body => {
+                expect(body.errors[0].message).to.contain('There is no site with this key');
+                expect(body.data?.admin?.contentReportsAccessReview ?? null).to.equal(null);
+            });
+        });
+    });
+
     it('shows the roles of a user, direct or through a group', () => {
         cy.get(PANEL).find('input').type(EDITOR);
         cy.contains('button', 'Find').click();
@@ -53,14 +111,14 @@ describe('Access review for a server administrator', () => {
 
     it('drops the answer of an older search', () => {
         cy.intercept('POST', '**/modules/graphql', request => {
-            if (request.body.variables?.search === 'root') {
+            if (request.body.variables?.search === 'nobody') {
                 request.alias = 'oldSearch';
                 request.on('response', response => {
                     response.setDelay(2500);
                 });
             }
         });
-        cy.get(PANEL).find('input').type('root');
+        cy.get(PANEL).find('input').type('nobody');
         cy.contains('button', 'Find').click();
         cy.get(PANEL).find('input').clear();
         cy.get(PANEL).find('input').type(EDITOR);
@@ -68,7 +126,7 @@ describe('Access review for a server administrator', () => {
         cy.contains(`${PANEL} li button`, EDITOR).should('be.visible');
         cy.wait('@oldSearch');
 
-        cy.contains(`${PANEL} li button`, '/users/root').should('not.exist');
+        cy.contains(PANEL, 'No user of this site found').should('not.exist');
         cy.contains(`${PANEL} li button`, EDITOR).should('be.visible');
     });
 
@@ -88,52 +146,29 @@ describe('Access review for a server administrator', () => {
 
     it('shows who has a role', () => {
         openTab('By role');
-        cy.contains('caption', 'Full administrator').should('be.visible');
-        row('/users/root').should('contain', '/groups/administrators');
+        cy.get(`${PANEL} tbody tr`).should('have.length.at.least', 1);
+        cy.contains(`${PANEL} option`, 'Full administrator').should('not.exist');
         cy.get(PANEL).find('select').select('reviewer');
 
         cy.contains('caption', 'reviewer').should('be.visible');
         row(EDITOR).should('contain', `/sites/${SITE}/groups/${GROUP}`);
+        cy.contains(PANEL, OUTSIDER).should('not.exist');
         checkAccessibility();
     });
 
     it('shows the API tokens and exports them without their secret', () => {
         openTab('API tokens');
         row(TOKEN).should('contain', 'Never expires').and('contain', EDITOR);
+        cy.contains(PANEL, OUTSIDE_TOKEN).should('not.exist');
         checkAccessibility();
         cy.contains('button', 'Export').click();
 
-        readDownload('api-tokens').then((csv: string) => {
+        readDownload(`site-${SITE}-api-tokens`).then((csv: string) => {
             const lines = csv.split('\n');
             expect(lines[0]).to.equal('owner,name,state,to review,created,expires,scopes,owner locked');
             const token = lines.filter(line => line.includes(`,${TOKEN},ACTIVE,NO_EXPIRATION,`));
             expect(token).to.have.length(1);
             expect(token[0].split(',')).to.have.length(8);
-        });
-    });
-
-    it('shows all accounts page by page and exports all lines', () => {
-        openTab('Unused accounts');
-        cy.contains(PANEL, 'Logins are recorded since').should('be.visible');
-        cy.get(PANEL).find('input[type="checkbox"]').uncheck();
-        cy.contains('button', 'Apply').click();
-        cy.contains('[role="status"]', `Lines 1 to ${PAGE_SIZE} of`).should('be.visible');
-        cy.get(`${PANEL} tbody tr`).should('have.length', PAGE_SIZE);
-        checkAccessibility();
-        cy.get(`${PANEL} tbody tr th`).first().invoke('text').then(first => {
-            cy.contains('button', 'Next page').click();
-            cy.contains('[role="status"]', `Lines ${PAGE_SIZE + 1} to`).should('be.visible');
-            cy.contains(`${PANEL} tbody th`, new RegExp(`^${first}$`)).should('not.exist');
-            cy.contains('button', 'Previous page').click();
-            cy.contains('[role="status"]', `Lines 1 to ${PAGE_SIZE} of`).should('be.visible');
-            cy.get(`${PANEL} tbody tr th`).first().should('have.text', first);
-        });
-        cy.contains('button', 'Previous page').should('have.attr', 'aria-disabled', 'true');
-        cy.contains('button', 'Export').click();
-
-        readDownload('accounts').then((csv: string) => {
-            const fillers = csv.split('\n').filter(line => line.includes(PREFIX));
-            expect(fillers).to.have.length(PAGE_SIZE + 1);
         });
     });
 });

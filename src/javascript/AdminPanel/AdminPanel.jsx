@@ -914,7 +914,7 @@ const AdminPanel = ({initialReportId}) => {
                                     />
                                 </form>
                             ) : OwnPage ? (
-                                <OwnPage graphqlEndpoint={graphqlEndpoint}/>
+                                <OwnPage graphqlEndpoint={graphqlEndpoint} siteKey={siteKey}/>
                             ) : selectedReport ? (
                                 <form className={styles.form} onSubmit={handleSubmit}>
                                     {renderFormFields()}

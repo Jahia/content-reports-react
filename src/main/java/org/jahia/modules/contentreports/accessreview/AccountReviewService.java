@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -22,7 +23,7 @@ import java.util.stream.Collectors;
 @Component(service = AccountReviewService.class, immediate = true)
 public class AccountReviewService {
 
-    private final RecentValue<AccountReview> recentReview = new RecentValue<>(RoleReviewService.MAX_AGE, Clock.systemUTC());
+    private final RecentValue<Recent> recentReview = new RecentValue<>(RoleReviewService.MAX_AGE, Clock.systemUTC());
     private final LoginHistory loginHistory;
     private final RoleReviewService roleReviews;
 
@@ -41,10 +42,37 @@ public class AccountReviewService {
     }
 
     public AccountReview review() throws RepositoryException {
-        return recentReview.get(this::read);
+        return recentReview.get(this::read).ofServer;
     }
 
-    private AccountReview read() throws RepositoryException {
+    /**
+     * @return the accounts of the site and those that have a role on it, with their tokens
+     */
+    public AccountReview reviewSite(String siteKey) throws RepositoryException {
+        final Recent recent = recentReview.get(this::read);
+        final AccountReview known = recent.bySite.get(siteKey);
+        if (known != null) {
+            return known;
+        }
+        // The same entries as for the accounts: newer entries could name a user that the accounts do not have
+        final AccountReview review = roleReviews.review(recent.snapshot.ofSite(siteKey), roles -> recent.ofServer.ofSite(siteKey, roles));
+        recent.bySite.put(siteKey, review);
+        return review;
+    }
+
+    /** The review of the server, the entries that it used, and the reviews of the sites that were asked for. */
+    private static final class Recent {
+        private final AccountReview ofServer;
+        private final RoleSnapshot snapshot;
+        private final Map<String, AccountReview> bySite = new ConcurrentHashMap<>();
+
+        private Recent(AccountReview ofServer, RoleSnapshot snapshot) {
+            this.ofServer = ofServer;
+            this.snapshot = snapshot;
+        }
+    }
+
+    private Recent read() throws RepositoryException {
         final Instant now = Instant.now();
         final Map<String, Instant> lastLogins = loginHistory.getLastLogins();
         final Instant recordingSince = loginHistory.getRecordingSince().orElse(null);
@@ -60,10 +88,10 @@ public class AccountReviewService {
                 namedUsers.addAll(activeTokens.keySet());
                 // The entries can be older than the accounts
                 final Instant when = roles.getWhen().isBefore(now) ? roles.getWhen() : now;
-                return new AccountReview(when, recordingSince, lastLostLogin,
+                return new Recent(new AccountReview(when, recordingSince, lastLostLogin,
                         new AccountReader().read(session, namedUsers, lastLogins, activeTokens).withMissing(roles.getMissingPrincipals()), tokens,
                         new AccountReview.Gaps(roles.getUnreadableEntries(),
-                                result.map(ApiTokenReader.Result::getUnreadable).orElse(0), roles.getUnreadableGroups()));
+                                result.map(ApiTokenReader.Result::getUnreadable).orElse(0), roles.getUnreadableGroups())), roles.getSnapshot());
             });
         });
     }

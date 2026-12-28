@@ -39,15 +39,15 @@ class AccessEntryReader {
     private static final String SOURCES = "j:sourceAce";
     private static final int PREFIX_LENGTH = 2;
 
-    /** The entries, and the number of entries that could not be read: a review must not hide them. */
+    /** The entries, and the paths of the entries that could not be read: a review must not hide them. */
     static final class Result {
         private final List<AccessEntry> entries;
-        private final int unreadable;
+        private final List<String> unreadable;
         private final Instant readAt;
 
-        private Result(List<AccessEntry> entries, int unreadable, Instant readAt) {
+        private Result(List<AccessEntry> entries, List<String> unreadable, Instant readAt) {
             this.entries = Collections.unmodifiableList(entries);
-            this.unreadable = unreadable;
+            this.unreadable = Collections.unmodifiableList(unreadable);
             this.readAt = readAt;
         }
 
@@ -59,7 +59,8 @@ class AccessEntryReader {
             return entries;
         }
 
-        int getUnreadable() {
+        /** The path is empty when it could not be read either. */
+        List<String> getUnreadable() {
             return unreadable;
         }
     }
@@ -67,11 +68,11 @@ class AccessEntryReader {
     Result read() throws RepositoryException {
         final Instant readAt = Instant.now();
         final Map<List<Object>, Set<String>> workspacesByEntry = new LinkedHashMap<>();
-        int unreadable = 0;
+        final List<String> unreadable = new ArrayList<>();
         for (String workspace : WORKSPACES) {
-            unreadable += JCRTemplate.getInstance().doExecuteWithSystemSession(null, workspace, session ->
+            unreadable.addAll(JCRTemplate.getInstance().doExecuteWithSystemSession(null, workspace, session ->
                     readWorkspace(session.getWorkspace().getQueryManager()
-                            .createQuery("SELECT * FROM [jnt:ace]", Query.JCR_SQL2).execute().getNodes(), workspace, workspacesByEntry));
+                            .createQuery("SELECT * FROM [jnt:ace]", Query.JCR_SQL2).execute().getNodes(), workspace, workspacesByEntry)));
         }
 
         final List<AccessEntry> entries = new ArrayList<>(workspacesByEntry.size());
@@ -80,16 +81,17 @@ class AccessEntryReader {
         return new Result(entries, unreadable, readAt);
     }
 
-    private static int readWorkspace(NodeIterator nodes, String workspace, Map<List<Object>, Set<String>> workspacesByEntry) {
-        int unreadable = 0;
+    private static List<String> readWorkspace(NodeIterator nodes, String workspace, Map<List<Object>, Set<String>> workspacesByEntry) {
+        final List<String> unreadable = new ArrayList<>();
         while (nodes.hasNext()) {
             final Node ace = nodes.nextNode();
             try {
                 readEntry(ace).forEach(key -> workspacesByEntry.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(workspace));
             } catch (RepositoryException | RuntimeException e) {
                 // One broken entry must not stop the review
-                unreadable++;
-                LOGGER.warn("Access review: the entry {} of the workspace {} cannot be read", pathOf(ace), workspace, e);
+                final String path = pathOf(ace);
+                unreadable.add(path);
+                LOGGER.warn("Access review: the entry '{}' of the workspace {} cannot be read", LogText.of(path), workspace, e);
             }
         }
         return unreadable;
@@ -155,10 +157,10 @@ class AccessEntryReader {
 
     private static String pathOf(Node node) {
         try {
-            return LogText.of(node.getPath());
+            return node.getPath();
         } catch (RepositoryException e) {
             LOGGER.debug("No path", e);
-            return "without a path";
+            return "";
         }
     }
 }

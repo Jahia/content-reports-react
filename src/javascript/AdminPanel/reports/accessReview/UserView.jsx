@@ -1,9 +1,10 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useContext, useEffect, useRef, useState} from 'react';
 import PropTypes from 'prop-types';
 import {useTranslation} from 'react-i18next';
 import {ACCESS_REVIEW_USER_QUERY, ACCESS_REVIEW_USERS_QUERY} from '../../../graphql/accessReviewQueries';
 import ErrorMessage from './ErrorMessage';
 import ReviewResult from './ReviewResult';
+import {SiteContext} from './SiteContext';
 import TextField from './TextField';
 import {useReviewView} from './useReviewView';
 import {entryColumns, fileNamePart, formatRole} from './formats';
@@ -13,9 +14,9 @@ import styles from './AccessReview.module.scss';
 const MAX_USERS = 20;
 const NO_SEARCH = {users: null, error: null, isLoading: false};
 
-const foundText = (users, t) => {
+const foundText = (users, siteKey, t) => {
     if (users.length === 0) {
-        return t('accessReview.user.notFound');
+        return t(siteKey ? 'accessReview.user.siteNotFound' : 'accessReview.user.notFound');
     }
 
     return users.length < MAX_USERS ? t('accessReview.user.found', {number: users.length}) : t('accessReview.user.many', {number: MAX_USERS});
@@ -30,6 +31,7 @@ const findUsers = async (executeQuery, search) => {
 
 const UserView = ({executeQuery}) => {
     const {t} = useTranslation('contentReportReact');
+    const siteKey = useContext(SiteContext);
     const [text, setText] = useState('');
     const [hasError, setHasError] = useState(false);
     const [attempt, setAttempt] = useState(0);
@@ -85,7 +87,7 @@ const UserView = ({executeQuery}) => {
             </form>
             <p className={styles.status} role="status">
                 {search.isLoading && t('accessReview.loading')}
-                {search.users && foundText(search.users, t)}
+                {search.users && foundText(search.users, siteKey, t)}
             </p>
             {search.error && <ErrorMessage error={search.error}/>}
             {search.users?.length > 0 && (

@@ -376,8 +376,10 @@
       }
     },
     "accessReview": {
-      "title": "Zugriffsprüfung",
-      "description": "Zeigt, wer welche Rolle hat, die Konten, die niemand benutzt, und die API-Token des Servers. Diese Seite ändert nichts.",
+      "siteTitle": "Zugriffsprüfung der Website {{- site}}",
+      "serverTitle": "Zugriffsprüfung des Servers",
+      "siteDescription": "Zeigt, wer welche Rolle auf dieser Website hat, mit den Konten und den API-Token der Benutzer der Website und der Benutzer, die eine Rolle darauf haben. Rechte, die außerhalb der Website vergeben sind, etwa die der Volladministratoren, werden nicht angezeigt: Sie stehen in der Zugriffsprüfung des Servers in der Administration. Diese Seite ändert nichts.",
+      "serverDescription": "Zeigt, wer welche Rolle hat, die Konten, die niemand benutzt, und die API-Token des ganzen Servers. Diese Seite ändert nichts.",
       "tabsLabel": "Ansichten der Zugriffsprüfung",
       "tabs": {
         "user": "Nach Benutzer",
@@ -418,11 +420,13 @@
         "caption": "Rollen von {{- user}}",
         "empty": "Dieser Benutzer hat keine Rolle.",
         "required": "Geben Sie einen Benutzernamen oder einen Teil davon ein.",
-        "many": "Die ersten {{number}} Benutzer werden angezeigt. Geben Sie mehr vom Namen ein, um andere Benutzer zu finden."
+        "many": "Die ersten {{number}} Benutzer werden angezeigt. Geben Sie mehr vom Namen ein, um andere Benutzer zu finden.",
+        "siteNotFound": "Kein Benutzer dieser Website gefunden. Die Benutzer einer Website sind ihre eigenen Konten und diejenigen, die direkt oder über eine Gruppe eine Rolle darauf haben."
       },
       "role": {
         "caption": "Wer die Rolle {{- role}} hat",
-        "empty": "Niemand hat diese Rolle."
+        "empty": "Niemand hat diese Rolle.",
+        "none": "Niemand hat eine Rolle auf dieser Website."
       },
       "tokens": {
         "days": "Ein Token ist alt nach (Tagen)",
@@ -480,7 +484,8 @@
         "SITE_USERS": "Alle Benutzer der Website",
         "EMPTY_GROUP": "Gruppe ohne Mitglieder",
         "UNREADABLE_GROUP": "Gruppe, die nicht gelesen werden kann",
-        "MISSING": "Benutzer oder Gruppe, die nicht existiert"
+        "MISSING": "Benutzer oder Gruppe, die nicht existiert",
+        "ALL_PRIVILEGED": "Alle Benutzer des Servers mit einer Redaktions- oder Administrationsrolle"
       },
       "states": {
         "ACTIVE": "Aktiv",

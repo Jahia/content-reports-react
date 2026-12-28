@@ -377,8 +377,10 @@
       }
     },
     "accessReview": {
-      "title": "Access review",
-      "description": "Shows who has which role, the accounts that nobody uses and the API tokens of the server. This page changes nothing.",
+      "siteTitle": "Access review of the site {{- site}}",
+      "serverTitle": "Access review of the server",
+      "siteDescription": "Shows who has which role on this site, with the accounts and the API tokens of the users of the site and of the users who have a role on it. Rights that are given outside the site, such as those of the full administrators, are not shown: they are in the access review of the server, in the administration. This page changes nothing.",
+      "serverDescription": "Shows who has which role, the accounts that nobody uses and the API tokens of the whole server. This page changes nothing.",
       "tabsLabel": "Views of the access review",
       "tabs": {
         "user": "By user",
@@ -419,11 +421,13 @@
         "caption": "Roles of {{- user}}",
         "empty": "This user has no role.",
         "required": "Enter a user name or a part of it.",
-        "many": "The first {{number}} users are shown. Enter more of the name to find other users."
+        "many": "The first {{number}} users are shown. Enter more of the name to find other users.",
+        "siteNotFound": "No user of this site found. The users of a site are its own accounts and those that have a role on it, directly or through a group."
       },
       "role": {
         "caption": "Who has the role {{- role}}",
-        "empty": "Nobody has this role."
+        "empty": "Nobody has this role.",
+        "none": "Nobody has a role on this site."
       },
       "tokens": {
         "days": "A token is old after (days)",
@@ -481,7 +485,8 @@
         "SITE_USERS": "All users of the site",
         "EMPTY_GROUP": "Group without members",
         "UNREADABLE_GROUP": "Group that cannot be read",
-        "MISSING": "User or group that does not exist"
+        "MISSING": "User or group that does not exist",
+        "ALL_PRIVILEGED": "All users of the server who have an editing or administration role"
       },
       "states": {
         "ACTIVE": "Active",

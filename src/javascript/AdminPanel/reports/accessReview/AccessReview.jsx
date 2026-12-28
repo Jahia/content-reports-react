@@ -9,6 +9,7 @@ import TokenView from './TokenView';
 import AccountView from './AccountView';
 import ErrorMessage from './ErrorMessage';
 import Glossary from './Glossary';
+import {SiteContext} from './SiteContext';
 import styles from './AccessReview.module.scss';
 
 const TABS = ['user', 'role', 'tokens', 'accounts'];
@@ -24,14 +25,14 @@ const KEYS = {
     End: () => TABS.length - 1
 };
 
-const AccessReview = ({graphqlEndpoint}) => {
+const AccessReview = ({graphqlEndpoint, siteKey}) => {
     const {t} = useTranslation('contentReportReact');
     const [tab, setTab] = useState(TABS[0]);
     const [focusedTab, setFocusedTab] = useState(TABS[0]);
     const [settings, setSettings] = useState(null);
     const [error, setError] = useState(null);
     const tabButtons = useRef({});
-    const executeQuery = useCallback((query, variables) => postGraphql(graphqlEndpoint, query, variables), [graphqlEndpoint]);
+    const executeQuery = useCallback((query, variables) => postGraphql(graphqlEndpoint, query, {...variables, siteKey}), [graphqlEndpoint, siteKey]);
 
     useEffect(() => {
         let isCurrent = true;
@@ -64,14 +65,16 @@ const AccessReview = ({graphqlEndpoint}) => {
         setFocusedTab(name);
     };
 
+    const isSite = siteKey !== null;
+
     return (
         <section className={styles.container} aria-labelledby="content-reports-access-review-title">
-            <h2 id="content-reports-access-review-title" className={styles.title}>{t('accessReview.title')}</h2>
-            <p className={styles.description}>{t('accessReview.description')}</p>
+            <h2 id="content-reports-access-review-title" className={styles.title}>{isSite ? t('accessReview.siteTitle', {site: siteKey}) : t('accessReview.serverTitle')}</h2>
+            <p className={styles.description}>{t(isSite ? 'accessReview.siteDescription' : 'accessReview.serverDescription')}</p>
             {error && <ErrorMessage error={error}/>}
             <p role="status">{!settings && !error && t('accessReview.loading')}</p>
             {settings && (
-                <>
+                <SiteContext.Provider value={siteKey}>
                     <div className={styles.tabs} role="tablist" aria-label={t('accessReview.tabsLabel')} onKeyDown={handleKeyDown} onBlur={handleBlur}>
                         {TABS.map(name => (
                             <button
@@ -100,14 +103,20 @@ const AccessReview = ({graphqlEndpoint}) => {
                         {tab === 'accounts' && <AccountView executeQuery={executeQuery} unusedAfterDays={settings.unusedAfterDays}/>}
                     </div>
                     <Glossary/>
-                </>
+                </SiteContext.Provider>
             )}
         </section>
     );
 };
 
 AccessReview.propTypes = {
-    graphqlEndpoint: PropTypes.string.isRequired
+    graphqlEndpoint: PropTypes.string.isRequired,
+    /** The site to review. Without it, the page shows the whole server */
+    siteKey: PropTypes.string
+};
+
+AccessReview.defaultProps = {
+    siteKey: null
 };
 
 export default AccessReview;

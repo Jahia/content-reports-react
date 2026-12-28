@@ -11,9 +11,13 @@ const ROLE_ID = 'content-reports-access-review-role';
 
 const RoleView = ({executeQuery, roles}) => {
     const {t} = useTranslation('contentReportReact');
-    // The first role stands for the full administrators
+    // On the server, the first role stands for the full administrators. A site can have no role
     const [role, setRole] = useState(roles[0]);
-    const view = useReviewView({executeQuery, query: ACCESS_REVIEW_ROLE_QUERY, fileName: `role-${fileNamePart(role)}`, filters: {role}});
+    const view = useReviewView({executeQuery, query: ACCESS_REVIEW_ROLE_QUERY, fileName: `role-${fileNamePart(role)}`, filters: role ? {role} : null});
+
+    if (!role) {
+        return <p className={styles.info}>{t('accessReview.role.none')}</p>;
+    }
 
     return (
         <>

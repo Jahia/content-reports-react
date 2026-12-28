@@ -31,6 +31,9 @@ import java.util.stream.Stream;
  *
  * <p>Two directories can have a user with the same name. Jahia gives both the role of an entry with this name:
  * the roles of a user show it, but the holders of a role name the user that Jahia finds first.
+ *
+ * <p>The review of one site has the entries on the nodes of this site only. What somebody gets from a node above
+ * the site, and the full administrators, are in the review of the server.
  */
 public final class RoleReview {
 
@@ -45,6 +48,8 @@ public final class RoleReview {
     private static final String USER_PREFIX = "u:";
     private static final String GROUP_PREFIX = "g:";
     private static final String ADMINISTRATORS_PATH = "/groups/" + JahiaGroupManagerService.ADMINISTRATORS_GROUPNAME;
+    /** The users who have an editing role on any site. Jahia gives this group a role on each site. */
+    private static final String PRIVILEGED_PATH = "/groups/" + JahiaGroupManagerService.PRIVILEGED_GROUPNAME;
     private static final Pattern PRINCIPAL_PATH = Pattern.compile("^(?:/sites/([^/]+))?/(users|groups)/(?:.*/)?([^/]+)$");
 
     private static final Pattern SITE_USERS_PATH = Pattern.compile("^/sites/[^/]+/groups/" + JahiaGroupManagerService.SITE_USERS_GROUPNAME + "$");
@@ -73,12 +78,25 @@ public final class RoleReview {
         return snapshot.getWhen();
     }
 
+    RoleSnapshot getSnapshot() {
+        return snapshot;
+    }
+
     /**
-     * @return true when the path is the path of a user that Jahia finds
+     * @return true when the path is the path of a user that Jahia finds, and not the one of a user of another site
+     * in the review of a site
      */
     public boolean isUser(String path) {
         final Matcher matcher = PRINCIPAL_PATH.matcher(StringUtils.defaultString(path));
-        return matcher.matches() && "users".equals(matcher.group(2)) && directory.isUser(path);
+        return matcher.matches() && "users".equals(matcher.group(2)) && !isOfOtherSite(matcher.group(1)) && directory.isUser(path);
+    }
+
+    private boolean isOfOtherSite(String userSiteKey) {
+        return userSiteKey != null && snapshot.getSiteKey().filter(key -> !key.equals(userSiteKey)).isPresent();
+    }
+
+    private boolean isOfServer() {
+        return !snapshot.getSiteKey().isPresent();
     }
 
     /**
@@ -96,11 +114,13 @@ public final class RoleReview {
     }
 
     /**
-     * @return the names of the roles that an entry gives or refuses, and {@link #FULL_ADMINISTRATOR}
+     * @return the names of the roles that an entry gives or refuses, and {@link #FULL_ADMINISTRATOR} for the whole server
      */
     public SortedSet<String> getRoles() {
         final SortedSet<String> roles = new TreeSet<>(snapshot.getEntriesByRole().keySet());
-        roles.add(FULL_ADMINISTRATOR);
+        if (isOfServer()) {
+            roles.add(FULL_ADMINISTRATOR);
+        }
         return roles;
     }
 
@@ -113,7 +133,7 @@ public final class RoleReview {
         // Jahia does not look at the other groups of the visitor
         final List<String> groupPaths = isLoggedIn ? directory.getGroupsOf(userPath) : Collections.emptyList();
         return Stream.of(
-                administratorGrant(userPath, groupPaths),
+                isOfServer() ? administratorGrant(userPath, groupPaths) : Stream.<RoleGrant>empty(),
                 entriesOf(USER_PREFIX + user.name)
                         .filter(entry -> user.isKnownIn(entry.getSiteKey()) && !isOwnHome(entry, userPath))
                         .map(entry -> new RoleGrant(entry, null)),
@@ -133,7 +153,7 @@ public final class RoleReview {
      * @return who the entries of the role name, with the members of the groups
      */
     public List<RoleHolder> getHoldersOf(String role) throws RepositoryException {
-        if (FULL_ADMINISTRATOR.equals(role)) {
+        if (isOfServer() && FULL_ADMINISTRATOR.equals(role)) {
             return administrators();
         }
         return snapshot.getEntriesByRole().getOrDefault(role, Collections.emptyList()).stream()
@@ -151,7 +171,7 @@ public final class RoleReview {
                 .filter(entry -> !ROLE_OWNER.equals(entry.getRole()) || !HOME_PATH.matcher(entry.getNodePath()).find())
                 .collect(Collectors.toMap(entry -> Arrays.asList(entry.getPrincipal(), entry.getSiteKey()), entry -> entry, (first, other) -> first))
                 .values();
-        final List<RoleHolder> holders = Stream.concat(administrators().stream(),
+        final List<RoleHolder> holders = Stream.concat(isOfServer() ? administrators().stream() : Stream.empty(),
                 onePerPrincipalAndSite.stream().flatMap(entry -> entry.isForUser() ? usersOf(entry) : groupHoldersOf(entry))).collect(Collectors.toList());
         holders.stream().filter(holder -> holder.getKind() == Kind.MISSING && !isUserPath(holder.getPath()))
                 .forEach(holder -> missingPrincipals.add(holder.getPath() == null ? holder.getEntry().getPrincipal() : holder.getPath()));
@@ -224,7 +244,9 @@ public final class RoleReview {
         if (paths.isEmpty()) {
             return Stream.of(new RoleHolder(Kind.MISSING, null, entry, null));
         }
-        return paths.stream().flatMap(path -> membersOf(entry, path));
+        return paths.stream().flatMap(path -> isOfServer() || !PRIVILEGED_PATH.equals(path) ? membersOf(entry, path)
+                // Its members are users of the other sites too
+                : Stream.of(new RoleHolder(Kind.ALL_PRIVILEGED, path, entry, null)));
     }
 
     private Stream<RoleHolder> membersOf(AccessEntry entry, String groupPath) {

@@ -1,25 +1,14 @@
-import {createSite, deleteSite, enableModule} from '@jahia/cypress';
-import {checkAccessibility, openPage, openTab, PANEL, readDownload, REVIEW, row} from '../support/page';
-
-const SITE = 'accessReviewPageSite';
+import {checkAccessibility, openServerPage, openTab, PANEL, readDownload, REVIEW, row} from '../support/page';
 
 describe('Access review: messages, keyboard and window size', () => {
-    before(() => {
-        // An earlier run that was stopped can leave its data
-        deleteSite(SITE);
-        createSite(SITE, {templateSet: 'dx-base-demo-templates', serverName: 'access-review-page.local', locale: 'en'});
-        enableModule('content-reports-react', SITE);
-    });
-
     after(() => {
         cy.logout();
-        deleteSite(SITE);
     });
 
     beforeEach(() => {
         // One session for all tests: a license can limit the number of logged-in users
         cy.loginAndStoreSession();
-        openPage(SITE);
+        openServerPage();
     });
 
     it('says when no user has the name', () => {

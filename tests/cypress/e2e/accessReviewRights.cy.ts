@@ -1,5 +1,5 @@
 import {createSite, createUser, deleteSite, deleteUser, enableModule, grantRoles} from '@jahia/cypress';
-import {pageOf, randomPassword, REVIEW} from '../support/page';
+import {pageOf, randomPassword, REVIEW, SERVER_PAGE} from '../support/page';
 
 const SITE = 'accessReviewRightsSite';
 const SITE_ADMIN = 'accessreviewsiteadmin';
@@ -57,17 +57,26 @@ describe('Access review for a site administrator', () => {
         cy.get(REVIEW).should('not.exist');
     });
 
-    FIELDS.forEach(field => {
-        it(`gets no answer from the server for ${field.split(/\W/)[0]}`, () => {
+    it('shows no data at the address of the page of the server', () => {
+        cy.visit(SERVER_PAGE);
+
+        cy.get('nav, [role="navigation"], [role="alert"], h1, h2', {timeout: 30000}).should('exist');
+        // The page gets time to load
+        cy.wait(3000);
+        cy.get(REVIEW).should('not.exist');
+    });
+
+    FIELDS.forEach(field => ['', `(siteKey: "${SITE}")`].forEach(scope => {
+        it(`gets no answer from the server for ${field.split(/\W/)[0]} of ${scope ? 'the site' : 'the server'}`, () => {
             cy.request({
                 method: 'POST',
                 url: '/modules/graphql',
                 headers: {Origin: Cypress.config('baseUrl') as string},
-                body: {query: `{admin {contentReportsAccessReview {${field}}}}`}
+                body: {query: `{admin {contentReportsAccessReview${scope} {${field}}}}`}
             }).its('body').should(body => {
                 expect(body.errors[0].message).to.equal('Permission denied');
                 expect(body.data?.admin?.contentReportsAccessReview ?? null).to.equal(null);
             });
         });
-    });
+    }));
 });

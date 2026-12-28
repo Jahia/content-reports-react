@@ -1,13 +1,17 @@
 package org.jahia.modules.contentreports.accessreview;
 
+import javax.jcr.RepositoryException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * The accounts and the API tokens at one moment.
@@ -54,13 +58,34 @@ public final class AccountReview {
     private final Gaps gaps;
 
     AccountReview(Instant when, Instant recordingSince, Instant lastLostLogin, AccountReader.Result accounts, List<ApiToken> tokens, Gaps gaps) {
+        this(when, recordingSince, lastLostLogin, accounts.getAccounts(), accounts.getMissing(), tokens, gaps);
+    }
+
+    private AccountReview(Instant when, Instant recordingSince, Instant lastLostLogin, List<Account> accounts, List<String> missingUsers,
+                          List<ApiToken> tokens, Gaps gaps) {
         this.when = when;
         this.recordingSince = recordingSince;
         this.lastLostLogin = lastLostLogin;
-        this.accounts = Collections.unmodifiableList(accounts.getAccounts());
-        this.missingUsers = Collections.unmodifiableList(accounts.getMissing());
+        this.accounts = Collections.unmodifiableList(accounts);
+        this.missingUsers = Collections.unmodifiableList(missingUsers);
         this.tokens = tokens == null ? null : Collections.unmodifiableList(tokens);
         this.gaps = gaps;
+    }
+
+    /**
+     * @param roles the review of the entries of the site
+     * @return the accounts of the site and those that have a role on it, with their tokens
+     */
+    AccountReview ofSite(String siteKey, RoleReview roles) throws RepositoryException {
+        final Set<String> usersWithARole = roles.getUsersWithARole();
+        final Set<String> missingPrincipals = roles.getMissingPrincipals();
+        final Predicate<String> isOfSite = path -> usersWithARole.contains(path) || AccessEntry.isOnSite(path, siteKey);
+        return new AccountReview(when, recordingSince, lastLostLogin,
+                accounts.stream().filter(account -> isOfSite.test(account.getPath())).collect(Collectors.toList()),
+                missingUsers.stream().filter(name -> isOfSite.test(name) || missingPrincipals.contains(name)).collect(Collectors.toList()),
+                getTokens().map(all -> all.stream().filter(token -> isOfSite.test(token.getOwnerPath())).collect(Collectors.toList())).orElse(null),
+                // The owner of an unreadable token is unknown: it can be a user of the site
+                new Gaps(roles.getUnreadableEntries(), gaps.getUnreadableTokens(), roles.getUnreadableGroups()));
     }
 
     public Instant getWhen() {

@@ -1,8 +1,10 @@
+// Each query has the variable siteKey: the page of a site sets it, and the page of the server leaves it out
+
 // Each view gives one page, or all its lines as CSV: both with the same filters
 const viewQuery = ({name, parameters, field, rows, more = ''}) => `
-    query ${name}(${parameters}$offset: Int, $limit: Int, $refresh: Boolean, $withCsv: Boolean!) {
+    query ${name}(${parameters}$offset: Int, $limit: Int, $refresh: Boolean, $siteKey: String, $withCsv: Boolean!) {
         admin {
-            contentReportsAccessReview(refresh: $refresh) {
+            contentReportsAccessReview(refresh: $refresh, siteKey: $siteKey) {
                 view: ${field} {
                     total
                     readAt
@@ -25,9 +27,9 @@ const viewQuery = ({name, parameters, field, rows, more = ''}) => `
 `;
 
 export const ACCESS_REVIEW_SETTINGS_QUERY = `
-    query ContentReportsAccessReviewSettings {
+    query ContentReportsAccessReviewSettings($siteKey: String) {
         admin {
-            contentReportsAccessReview {
+            contentReportsAccessReview(siteKey: $siteKey) {
                 unusedAfterDays
                 tokenMaxAgeDays
                 roles
@@ -37,9 +39,9 @@ export const ACCESS_REVIEW_SETTINGS_QUERY = `
 `;
 
 export const ACCESS_REVIEW_USERS_QUERY = `
-    query ContentReportsAccessReviewUsers($search: String!, $refresh: Boolean) {
+    query ContentReportsAccessReviewUsers($search: String!, $refresh: Boolean, $siteKey: String) {
         admin {
-            contentReportsAccessReview(refresh: $refresh) {
+            contentReportsAccessReview(refresh: $refresh, siteKey: $siteKey) {
                 users(search: $search)
             }
         }

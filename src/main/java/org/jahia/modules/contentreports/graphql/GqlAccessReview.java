@@ -39,24 +39,41 @@ public class GqlAccessReview {
     private final RoleReviewService roleReviews;
     private final AccountReviewService accountReviews;
     private final AccessReviewSettings settings;
+    private final String siteKey;
 
-    GqlAccessReview(RoleReviewService roleReviews, AccountReviewService accountReviews, AccessReviewSettings settings) {
+    /**
+     * @param siteKey the site to review, or null for the whole server
+     */
+    GqlAccessReview(RoleReviewService roleReviews, AccountReviewService accountReviews, AccessReviewSettings settings, String siteKey) {
+        this.siteKey = siteKey;
         this.roleReviews = roleReviews;
         this.accountReviews = accountReviews;
         this.settings = settings;
     }
 
-    static GqlAccessReview create(boolean isRefresh) {
+    static GqlAccessReview create(boolean isRefresh, String siteKey) {
         final RoleReviewService roleReviews = BundleUtils.getOsgiService(RoleReviewService.class, null);
         final AccountReviewService accountReviews = BundleUtils.getOsgiService(AccountReviewService.class, null);
         final AccessReviewSettings settings = BundleUtils.getOsgiService(AccessReviewSettings.class, null);
         if (roleReviews == null || accountReviews == null || settings == null) {
             throw clientError("The access review is not available: see the log of the server");
         }
+        // An empty key is an error too: it must not give the data of the whole server
+        if (siteKey != null && !Boolean.TRUE.equals(read(() -> roleReviews.isSite(siteKey)))) {
+            throw clientError("There is no site with this key");
+        }
         if (isRefresh) {
             accountReviews.refresh();
         }
-        return new GqlAccessReview(roleReviews, accountReviews, settings);
+        return new GqlAccessReview(roleReviews, accountReviews, settings, siteKey);
+    }
+
+    private <T> T roles(RoleReviewService.Question<T> question) throws RepositoryException {
+        return siteKey == null ? roleReviews.review(question) : roleReviews.reviewSite(siteKey, question);
+    }
+
+    private AccountReview accounts() throws RepositoryException {
+        return siteKey == null ? accountReviews.review() : accountReviews.reviewSite(siteKey);
     }
 
     /** One view. */
@@ -81,9 +98,9 @@ public class GqlAccessReview {
 
     @GraphQLField
     @GraphQLName("roles")
-    @GraphQLDescription("The names of the roles that somebody has. #full-administrator stands for the members of the group administrators, who have all the rights")
+    @GraphQLDescription("The names of the roles that somebody has. #full-administrator stands for the members of the group administrators, who have all the rights: it is there for the whole server only")
     public List<String> getRoles() {
-        return read(() -> roleReviews.review(review -> new ArrayList<>(review.getRoles())));
+        return read(() -> roles(review -> new ArrayList<>(review.getRoles())));
     }
 
     @GraphQLField
@@ -94,7 +111,7 @@ public class GqlAccessReview {
         if (text.isEmpty()) {
             return Collections.emptyList();
         }
-        return read(() -> accountReviews.review().getAccounts().stream().map(Account::getPath)
+        return read(() -> accounts().getAccounts().stream().map(Account::getPath)
                 .filter(path -> nameOf(path).contains(text))
                 // The exact name comes first, then the names that start with the text
                 .sorted(Comparator.comparing((String path) -> !nameOf(path).equals(text))
@@ -108,7 +125,7 @@ public class GqlAccessReview {
     public GqlAccessReviewPage.Grants getRolesOfUser(@GraphQLName("userPath") @GraphQLNonNull final String userPath,
                                                      @GraphQLName("offset") final Integer offset, @GraphQLName("limit") final Integer limit) {
         final GqlAccessReviewPage.Range range = GqlAccessReviewPage.Range.of(offset, limit);
-        return read(() -> roleReviews.review(review -> {
+        return read(() -> roles(review -> {
             if (!review.isUser(userPath)) {
                 throw clientError("There is no user with this path");
             }
@@ -124,7 +141,7 @@ public class GqlAccessReview {
     public GqlAccessReviewPage.Holders getHoldersOfRole(@GraphQLName("role") @GraphQLNonNull final String role,
                                                         @GraphQLName("offset") final Integer offset, @GraphQLName("limit") final Integer limit) {
         final GqlAccessReviewPage.Range range = GqlAccessReviewPage.Range.of(offset, limit);
-        return read(() -> roleReviews.review(review -> {
+        return read(() -> roles(review -> {
             final List<RoleHolder> holders = review.getHoldersOf(role);
             return new GqlAccessReviewPage.Holders(holders, range, review.getWhen(), GqlAccessReviewPage.Gaps.of(review),
                     () -> AccessReviewCsv.ofHolders(holders));
@@ -141,7 +158,7 @@ public class GqlAccessReview {
         final GqlAccessReviewPage.Range range = GqlAccessReviewPage.Range.of(offset, limit);
         final Duration unusedAfter = days(unusedAfterDays, settings.getUnusedAfterDays());
         return read(() -> {
-            final AccountReview review = accountReviews.review();
+            final AccountReview review = accounts();
             final Instant recordingSince = review.getRecordingSince().orElse(null);
             final List<Account> accounts = review.getAccounts().stream()
                     .filter(account -> !Boolean.TRUE.equals(onlyUnused)
@@ -162,7 +179,7 @@ public class GqlAccessReview {
         final GqlAccessReviewPage.Range range = GqlAccessReviewPage.Range.of(offset, limit);
         final Duration maxAge = days(maxAgeDays, settings.getTokenMaxAgeDays());
         return read(() -> {
-            final AccountReview review = accountReviews.review();
+            final AccountReview review = accounts();
             if (!review.getTokens().isPresent()) {
                 return null;
             }

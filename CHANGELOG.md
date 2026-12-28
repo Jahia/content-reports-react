@@ -12,10 +12,11 @@ This file starts at the change below. For releases before it, see the
 
 ### Added
 
-- **Access review**, a page for the server administrators in Content Reports > Users & Groups. It shows the
+- **Access review**, for the server administrators. The page in Content Reports > Users & Groups is about the
+  current site, and the one in Administration > Users and Roles is about the whole server. It shows the
   roles of a user, the holders of a role, the API tokens to review and the accounts that nobody uses, with
   a CSV export of each view. It warns when something could not be read. The same data is in GraphQL, in
-  `admin.contentReportsAccessReview`. The default limits are in
+  `admin.contentReportsAccessReview`, with `siteKey` for one site. The default limits are in
   `org.jahia.modules.contentreports.accessreview.cfg`.
 - **Login history**, which the access review needs. The module records the day of the last
   login of each user, because Jahia does not keep it. The README lists the ways to log in that are

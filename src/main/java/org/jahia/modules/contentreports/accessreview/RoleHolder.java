@@ -16,6 +16,8 @@ public final class RoleHolder {
         ALL_USERS,
         /** Every global user, and every user of the site. */
         SITE_USERS,
+        /** In the review of a site: every user of the server who has an editing or administration role. */
+        ALL_PRIVILEGED,
         /** The group gives the role to nobody now, and to each user that somebody adds later. */
         EMPTY_GROUP,
         /** Nobody can tell who has the role through this group: the review is not complete. */

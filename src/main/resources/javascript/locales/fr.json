@@ -376,8 +376,10 @@
       }
     },
     "accessReview": {
-      "title": "Revue des accès",
-      "description": "Montre qui a quel rôle, les comptes que personne n'utilise et les jetons d'API du serveur. Cette page ne modifie rien.",
+      "siteTitle": "Revue des accès du site {{- site}}",
+      "serverTitle": "Revue des accès du serveur",
+      "siteDescription": "Montre qui a quel rôle sur ce site, avec les comptes et les jetons d'API des utilisateurs du site et des utilisateurs qui ont un rôle sur ce site. Les droits donnés en dehors du site, comme ceux des administrateurs complets, ne sont pas affichés : ils sont dans la revue des accès du serveur, dans l'administration. Cette page ne modifie rien.",
+      "serverDescription": "Montre qui a quel rôle, les comptes que personne n'utilise et les jetons d'API de tout le serveur. Cette page ne modifie rien.",
       "tabsLabel": "Vues de la revue des accès",
       "tabs": {
         "user": "Par utilisateur",
@@ -418,11 +420,13 @@
         "caption": "Rôles de {{- user}}",
         "empty": "Cet utilisateur n'a aucun rôle.",
         "required": "Saisissez un nom d'utilisateur ou une partie du nom.",
-        "many": "Les {{number}} premiers utilisateurs sont affichés. Saisissez une plus grande partie du nom pour en trouver d'autres."
+        "many": "Les {{number}} premiers utilisateurs sont affichés. Saisissez une plus grande partie du nom pour en trouver d'autres.",
+        "siteNotFound": "Aucun utilisateur de ce site trouvé. Les utilisateurs d'un site sont ses propres comptes et ceux qui ont un rôle sur ce site, directement ou par un groupe."
       },
       "role": {
         "caption": "Qui a le rôle {{- role}}",
-        "empty": "Personne n'a ce rôle."
+        "empty": "Personne n'a ce rôle.",
+        "none": "Personne n'a de rôle sur ce site."
       },
       "tokens": {
         "days": "Un jeton est ancien après (jours)",
@@ -480,7 +484,8 @@
         "SITE_USERS": "Tous les utilisateurs du site",
         "EMPTY_GROUP": "Groupe sans membre",
         "UNREADABLE_GROUP": "Groupe impossible à lire",
-        "MISSING": "Utilisateur ou groupe qui n'existe pas"
+        "MISSING": "Utilisateur ou groupe qui n'existe pas",
+        "ALL_PRIVILEGED": "Tous les utilisateurs du serveur qui ont un rôle d'édition ou d'administration"
       },
       "states": {
         "ACTIVE": "Actif",

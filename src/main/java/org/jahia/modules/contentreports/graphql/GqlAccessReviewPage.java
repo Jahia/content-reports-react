@@ -259,7 +259,7 @@ public abstract class GqlAccessReviewPage {
 
         @GraphQLField
         @GraphQLName("kind")
-        @GraphQLDescription("USER, VISITORS (everybody), ALL_USERS (all who are logged in), SITE_USERS, EMPTY_GROUP, UNREADABLE_GROUP or MISSING (the entry names a user or a group that does not exist)")
+        @GraphQLDescription("USER, VISITORS (everybody), ALL_USERS (all who are logged in), SITE_USERS, ALL_PRIVILEGED (for a site: all users of the server who have an editing or administration role), EMPTY_GROUP, UNREADABLE_GROUP or MISSING (the entry names a user or a group that does not exist)")
         public String getKind() {
             return holder.getKind().name();
         }
