@@ -1,5 +1,5 @@
 import {createSite, createUser, deleteSite, deleteUser, grantRoles} from '@jahia/cypress';
-import {checkAccessibility, openServerPage, openTab, PANEL, randomPassword, readDownload, row} from '../support/page';
+import {checkAccessibility, openServerPage, openTab, PANEL, randomPassword, readDataAgain, readDownload, row} from '../support/page';
 
 const SITE = 'accessReviewServerSite';
 const EDITOR = 'accessreviewservereditor';
@@ -23,6 +23,7 @@ describe('Access review of the server, in the administration', () => {
         grantRoles(`/sites/${SITE}`, ['editor'], EDITOR, 'USER');
         grantRoles('/sites/systemsite', ['reviewer'], EDITOR, 'USER');
         cy.executeGroovy('createAccounts.groovy', FILLERS);
+        readDataAgain();
     });
 
     after(() => {

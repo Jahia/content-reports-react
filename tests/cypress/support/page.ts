@@ -17,6 +17,19 @@ export const openPage = (siteKey: string): void => open(pageOf(siteKey));
 
 export const openServerPage = (): void => open(SERVER_PAGE);
 
+/** The server keeps the data for one minute, and another reader can have read it before the test wrote its own. */
+export const readDataAgain = (): void => {
+    // The server does not read the data twice in 5 seconds
+    cy.wait(5000);
+    cy.loginAndStoreSession();
+    cy.request({
+        method: 'POST',
+        url: '/modules/graphql',
+        headers: {Origin: Cypress.config('baseUrl') as string},
+        body: {query: '{admin {contentReportsAccessReview(refresh: true) {roles accounts {total}}}}'}
+    }).its('body.data.admin.contentReportsAccessReview.accounts.total').should('be.greaterThan', 0);
+};
+
 export const openTab = (name: string): Cypress.Chainable => cy.contains('[role="tab"]', name).click();
 
 export const row = (text: string): Cypress.Chainable => cy.contains(`${PANEL} tbody tr`, text);

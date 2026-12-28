@@ -1,5 +1,5 @@
 import {addUserToGroup, createGroup, createSite, createUser, deleteSite, deleteUser, enableModule, grantRoles} from '@jahia/cypress';
-import {checkAccessibility, openPage, openTab, PANEL, randomPassword, readDownload, REVIEW, row} from '../support/page';
+import {checkAccessibility, openPage, openTab, PANEL, randomPassword, readDataAgain, readDownload, REVIEW, row} from '../support/page';
 
 const SITE = 'accessReviewSite';
 const EDITOR = 'accessrevieweditor';
@@ -29,6 +29,7 @@ describe('Access review of a site', () => {
         grantRoles('/sites/systemsite', ['reviewer'], OUTSIDER, 'USER');
         cy.executeGroovy('createToken.groovy', {USERNAME: OUTSIDER, TOKENNAME: OUTSIDE_TOKEN});
         cy.executeGroovy('createToken.groovy', {USERNAME: EDITOR, TOKENNAME: TOKEN});
+        readDataAgain();
     });
 
     after(() => {
