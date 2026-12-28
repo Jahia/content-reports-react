@@ -27,6 +27,7 @@ const LimitForm = ({daysLabel, onlyLabel, filters, onApply}) => {
         <form noValidate className={styles.toolbar} onSubmit={handleSubmit}>
             <div className={styles.field}>
                 <label htmlFor={DAYS_ID}>{daysLabel}</label>
+                {hasError && <span id={`${DAYS_ID}-error`} className={styles.fieldError} role="alert">{t('accessReview.daysError', {max: MAX_DAYS})}</span>}
                 <input
                     type="text"
                     inputMode="numeric"
@@ -38,7 +39,6 @@ const LimitForm = ({daysLabel, onlyLabel, filters, onApply}) => {
                     value={days}
                     onChange={event => setDays(event.target.value.trim())}
                 />
-                {hasError && <span id={`${DAYS_ID}-error`} className={styles.fieldError} role="alert">{t('accessReview.daysError', {max: MAX_DAYS})}</span>}
             </div>
             <label className={styles.checkbox}>
                 <input type="checkbox" checked={isOnly} onChange={event => setOnly(event.target.checked)}/>

@@ -34,6 +34,7 @@ const UserView = ({executeQuery}) => {
             <form className={styles.toolbar} role="search" onSubmit={handleSearch}>
                 <div className={styles.field}>
                     <label htmlFor={SEARCH_ID}>{t('accessReview.user.search')}</label>
+                    <span id={`${SEARCH_ID}-hint`} className={styles.hint}>{t('accessReview.user.hint')}</span>
                     <input
                         required
                         type="text"
@@ -44,7 +45,6 @@ const UserView = ({executeQuery}) => {
                         value={text}
                         onChange={event => setText(event.target.value)}
                     />
-                    <span id={`${SEARCH_ID}-hint`} className={styles.hint}>{t('accessReview.user.hint')}</span>
                 </div>
                 <button type="submit" className={styles.primaryButton}>{t('accessReview.user.find')}</button>
             </form>
