@@ -7,7 +7,6 @@ export const registerAdministrationRoutes = () => {
     registry.add('adminRoute', 'contentReportReact-accessReview', {
         targets: ['administration-server-usersAndRoles:30'],
         isSelectable: true,
-        icon: window.jahia.moonstone.toIconComponent('Pie'),
         label: 'contentReportReact:menu.accessReview',
         // Like the GraphQL fields
         requiredPermission: 'admin',
