@@ -54,9 +54,21 @@ class ApiTokenReaderTest {
         verify(node, never()).getProperty("key");
     }
 
+    /** Jahia accepts a token under a user only: a node somewhere else gives no access. */
     @Test
-    void countsATokenThatIsNotUnderAUser() throws RepositoryException {
+    void ignoresANodeThatIsNotUnderAUser() throws RepositoryException {
         final ApiTokenReader.Result result = read(token(false), token(true)).orElseThrow(AssertionError::new);
+
+        assertEquals(1, result.getTokens().size());
+        assertEquals(0, result.getUnreadable());
+    }
+
+    @Test
+    void countsATokenThatItCannotRead() throws RepositoryException {
+        final JCRNodeWrapper broken = token(true);
+        when(broken.getProperty("active")).thenThrow(new RepositoryException("broken"));
+
+        final ApiTokenReader.Result result = read(broken, token(true)).orElseThrow(AssertionError::new);
 
         assertEquals(1, result.getTokens().size());
         assertEquals(1, result.getUnreadable());

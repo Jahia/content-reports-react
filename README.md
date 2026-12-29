@@ -196,8 +196,8 @@ Reports support various column types:
 ### Access Review Limits
 
 The file `org.jahia.modules.contentreports.accessreview.cfg` in `karaf/etc` holds the default limits of the
-access review. A change applies at once, without a restart. A value that is not a number from 1 to 36500 is
-ignored, with a warning in the log.
+access review. A change applies at once, without a restart. The number of days is from 1 to 36500, and the
+number of months from 1 to 1200. The default value replaces any other value, with a warning in the log.
 
 | Key | Default | Meaning |
 |---|---|---|

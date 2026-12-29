@@ -169,7 +169,9 @@ class JcrLoginHistoryTest {
         final JCRNodeIteratorWrapper records = mock(JCRNodeIteratorWrapper.class);
         when(records.hasNext()).thenReturn(true, false);
         when(records.nextNode()).thenReturn(login);
-        when(session.getWorkspace().getQueryManager().createQuery("SELECT * FROM [crnt:loginRecord]", "JCR-SQL2").execute().getNodes()).thenReturn(records);
+        when(session.getWorkspace().getQueryManager().createQuery(
+                "SELECT * FROM [crnt:loginRecord] AS login WHERE ISDESCENDANTNODE(login, '/settings/contentReportsLoginHistory')", "JCR-SQL2")
+                .execute().getNodes()).thenReturn(records);
 
         assertEquals(Collections.singletonMap(ALICE, MORNING), history.getLastLogins());
     }
@@ -254,7 +256,8 @@ class JcrLoginHistoryTest {
         when(records.hasNext()).thenReturn(true, false);
         when(records.nextNode()).thenReturn(login);
         when(session.getWorkspace().getQueryManager().createQuery(
-                "SELECT * FROM [crnt:loginRecord] AS login WHERE login.[lastLogin] < CAST('2026-12-28T08:00:00.000Z' AS DATE)", "JCR-SQL2")
+                "SELECT * FROM [crnt:loginRecord] AS login WHERE ISDESCENDANTNODE(login, '/settings/contentReportsLoginHistory')"
+                        + " AND login.[lastLogin] < CAST('2026-12-28T08:00:00.000Z' AS DATE)", "JCR-SQL2")
                 .execute().getNodes()).thenReturn(records);
 
         history.deleteBefore(MORNING);
