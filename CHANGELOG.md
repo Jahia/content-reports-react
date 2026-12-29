@@ -10,6 +10,8 @@ This file starts at the change below. For releases before it, see the
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-29
+
 ### Added
 
 - **Access review**, for the server administrators. The page in Content Reports > Users & Groups is about the
@@ -159,7 +161,8 @@ This file starts at the change below. For releases before it, see the
 
 ## [1.1.0] - 2026-04-29
 
-[Unreleased]: https://github.com/Jahia/content-reports-react/compare/2_2_1...HEAD
+[Unreleased]: https://github.com/Jahia/content-reports-react/compare/2_3_0...HEAD
+[2.3.0]: https://github.com/Jahia/content-reports-react/compare/2_2_1...2_3_0
 [2.2.1]: https://github.com/Jahia/content-reports-react/compare/content-reports-react-2.2.0...2_2_1
 [2.2.0]: https://github.com/Jahia/contentReportReact/compare/content-reports-react-2.1.0...content-reports-react-2.2.0
 [2.1.0]: https://github.com/Jahia/contentReportReact/compare/content-reports-react-2.0.2...content-reports-react-2.1.0
